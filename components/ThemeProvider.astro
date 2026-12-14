@@ -17,6 +17,11 @@ import theme from 'virtual:starlight-theme/config';
 		const storedTheme = storage && storage.getItem('starlight-theme');
 		const theme = storedTheme || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
 		document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
+		const chrome = document.querySelector('meta[name="theme-color"]');
+		if (chrome) {
+			const bg = getComputedStyle(document.documentElement).getPropertyValue('--sl-color-bg').trim();
+			if (bg) chrome.setAttribute('content', bg);
+		}
 		return {
 			updatePickers(theme = storedTheme || 'auto') {
 				document.querySelectorAll('starlight-theme-select').forEach((picker) => {

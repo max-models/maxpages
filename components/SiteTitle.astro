@@ -1,20 +1,34 @@
 ---
-// Starlight's site title, with the max-models wave before it when the site sets no `logo` of its own
-// (the theme plugin replaces SiteTitle with this one).
+// Starlight's site title, with the max-models wave and the family ("max-models / <site>", on wide
+// screens) before it when the site sets no `logo` of its own (the theme plugin replaces SiteTitle
+// with this one). The family name links to the family's page of projects.
 import Default from '@astrojs/starlight/components/SiteTitle.astro';
 import theme from 'virtual:starlight-theme/config';
 
 const { siteTitle, siteTitleHref } = Astro.locals.starlightRoute;
+// the family before the title, "max-models / freeofcharge", when the site is one of its repositories
+const family = theme.repository?.split('/')[0];
+const showFamily = family && family !== siteTitle;
 ---
 
 {
 	theme.logo ? (
-		<a href={siteTitleHref} class="site-title sl-flex">
+		<div class="site-title sl-flex">
 			<svg class="wave" viewBox="0 0 32 32" aria-hidden="true">
 				<path d="M5 17.5c2.75-7 5.5-7 8.25 0s5.5 7 8.25 0 3.67-4.67 5.5-3.5" />
 			</svg>
-			<span translate="no">{siteTitle}</span>
-		</a>
+			{showFamily && (
+				<span class="family" translate="no">
+					<a href={theme.family.href}>{family}</a>
+					<span class="slash" aria-hidden="true">
+						/
+					</span>
+				</span>
+			)}
+			<a class="title" href={siteTitleHref} translate="no">
+				{siteTitle}
+			</a>
+		</div>
 	) : (
 		<Default />
 	)
@@ -27,12 +41,42 @@ const { siteTitle, siteTitleHref } = Astro.locals.starlightRoute;
 		font-size: var(--sl-text-h4);
 		font-weight: 600;
 		color: var(--sl-color-white);
-		text-decoration: none;
 		white-space: nowrap;
 		min-width: 0;
 	}
-	span {
+	.title {
 		overflow: hidden;
+		font-weight: 700;
+		color: var(--sl-color-white);
+		text-decoration: none;
+	}
+	.title:hover {
+		text-decoration: underline;
+		text-underline-offset: 0.15em;
+	}
+	.family {
+		display: none;
+		font-weight: 400;
+		font-size: var(--sl-text-base);
+		color: var(--sl-color-gray-3);
+	}
+	.family a {
+		color: inherit;
+		text-decoration: none;
+	}
+	.family a:hover {
+		color: var(--sl-color-white);
+		text-decoration: underline;
+		text-underline-offset: 0.15em;
+	}
+	.slash {
+		margin-inline-start: 0.6rem;
+		color: var(--sl-color-gray-4);
+	}
+	@media (min-width: 72rem) {
+		.family {
+			display: inline;
+		}
 	}
 	.wave {
 		flex-shrink: 0;

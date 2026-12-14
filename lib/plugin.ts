@@ -10,6 +10,7 @@ import type { ViteUserConfig } from 'astro';
 import type { Citation, License } from './citation.ts';
 import { menuEntries, PROJECTS_URL, type MenuEntry, type Project } from './project-menu.ts';
 import { projects as defaultProjects } from './projects.ts';
+import { mergeableIndexes, pagefindVersion } from './search-sites.ts';
 import type { ReleaseSource } from './release.ts';
 import { githubRepository, resolveSource, type Source, type SourceOptions } from './source.ts';
 
@@ -80,6 +81,13 @@ export interface ThemeOptions {
 	 * reader's system setting. The theme menu still offers all three.
 	 */
 	colorScheme?: 'light' | 'auto';
+	/**
+	 * Search the other projects of the menu too: their Pagefind indexes merged into the site's own
+	 * search, their results ranked below the site's and labelled with the project (components/
+	 * Search.astro). Default true;
+	 * only in a build, and only the indexes that load (see lib/search-sites.ts).
+	 */
+	searchProjects?: boolean;
 }
 
 /** What `virtual:starlight-theme/config` exports. */
@@ -160,7 +168,7 @@ export default function theme(options: ThemeOptions): StarlightPlugin {
 	return {
 		name: '@max-models/starlight-theme',
 		hooks: {
-			'config:setup'({ config: starlight, astroConfig, updateConfig, addIntegration, addRouteMiddleware }) {
+			async 'config:setup'({ config: starlight, astroConfig, command, updateConfig, addIntegration, addRouteMiddleware, logger }) {
 				const title = typeof starlight.title === 'string' ? starlight.title : (Object.values(starlight.title ?? {})[0] ?? '');
 				config.site = { title, description: starlight.description ?? '' };
 				config.logo &&= starlight.logo === undefined;
@@ -169,15 +177,55 @@ export default function theme(options: ThemeOptions): StarlightPlugin {
 					options.shareImage !== false && astroConfig.site
 						? new URL(`${astroConfig.base.replace(/\/?$/, '/')}og.png`, astroConfig.site).href
 						: undefined;
+				// the site's own icons, in its public directory
+				let ownFavicon = false;
+				let ownTouchIcon = false;
+				try {
+					ownFavicon = existsSync(fileURLToPath(new URL('favicon.svg', astroConfig.publicDir)));
+					ownTouchIcon = existsSync(fileURLToPath(new URL('apple-touch-icon.png', astroConfig.publicDir)));
+				} catch {
+					// a test's Astro config has no publicDir
+				}
+				const hasOwnIcon = starlight.favicon !== undefined || ownFavicon;
+				const touchIcon = !hasOwnIcon && !ownTouchIcon;
+				const touchHref = astroConfig.site
+					? new URL(`${astroConfig.base.replace(/\/?$/, '/')}apple-touch-icon.png`, astroConfig.site).href
+					: `${astroConfig.base.replace(/\/?$/, '/')}apple-touch-icon.png`;
+				// a software entry for search engines: the repository, the license and how to cite it
+				const structured = config.source
+					? {
+							'@context': 'https://schema.org',
+							'@type': 'SoftwareSourceCode',
+							name: config.site.title,
+							description: config.site.description,
+							url: astroConfig.site ? new URL(astroConfig.base, astroConfig.site).href : undefined,
+							codeRepository: config.source.url,
+							license: config.license?.href ?? config.license?.name,
+							citation: config.citation?.text,
+						}
+					: undefined;
 				updateConfig({
 					head: [
 						...(shareImage
 							? [
 									{ tag: 'meta' as const, attrs: { property: 'og:image', content: shareImage } },
+									{ tag: 'meta' as const, attrs: { property: 'og:image:type', content: 'image/png' } },
 									{ tag: 'meta' as const, attrs: { property: 'og:image:width', content: '1200' } },
 									{ tag: 'meta' as const, attrs: { property: 'og:image:height', content: '630' } },
+									{
+										tag: 'meta' as const,
+										attrs: { property: 'og:image:alt', content: `${config.site.title}: ${config.site.description}`.trim() },
+									},
 									{ tag: 'meta' as const, attrs: { name: 'twitter:card', content: 'summary_large_image' } },
 								]
+							: []),
+						// the colour of the browser chrome; ThemeProvider keeps it in step with the theme
+						{ tag: 'meta' as const, attrs: { name: 'theme-color', content: '#f5f2e8' } },
+						...(touchIcon ? [{ tag: 'link' as const, attrs: { rel: 'apple-touch-icon', href: touchHref } }] : []),
+						// a dev build is for its authors: it must not compete with the release in a search
+						...(config.versions?.current === 'dev' ? [{ tag: 'meta' as const, attrs: { name: 'robots', content: 'noindex' } }] : []),
+						...(structured
+							? [{ tag: 'script' as const, attrs: { type: 'application/ld+json' }, content: JSON.stringify(structured) }]
 							: []),
 						...(starlight.head ?? []),
 					],
@@ -188,11 +236,14 @@ export default function theme(options: ThemeOptions): StarlightPlugin {
 						...(starlight.customCss ?? []),
 					],
 					// quiet code frames: hairline borders, no shadow, and shell commands in a plain
-					// frame rather than a terminal window with three dots; a site's own settings win
+					// frame rather than a terminal window with three dots (the background is set in
+					// styles/theme.css); a site's own settings win
 					...(starlight.expressiveCode === false
 						? {}
 						: {
 								expressiveCode: {
+									// a quiet syntax palette, in the spirit of the paper: fewer hues than GitHub's
+									themes: ['min-light', 'min-dark'],
 									defaultProps: { overridesByLang: { 'bash,console,sh,shell,shellscript,zsh': { frame: 'code' } } },
 									styleOverrides: {
 										borderRadius: '0.25rem',
@@ -212,14 +263,27 @@ export default function theme(options: ThemeOptions): StarlightPlugin {
 						Hero: '@max-models/starlight-theme/components/Hero.astro',
 						SiteTitle: '@max-models/starlight-theme/components/SiteTitle.astro',
 						Footer: '@max-models/starlight-theme/components/Footer.astro',
+						PageTitle: '@max-models/starlight-theme/components/PageTitle.astro',
+						ThemeSelect: '@max-models/starlight-theme/components/ThemeSelect.astro',
+						Search: '@max-models/starlight-theme/components/Search.astro',
 						ThemeProvider: '@max-models/starlight-theme/components/ThemeProvider.astro',
 						...starlight.components,
 					},
 				});
-				// the dev build: hero and prev/next links of the frontmatter into /<repo>/dev/
-				if (config.versions?.current === 'dev') {
-					addRouteMiddleware({ entrypoint: '@max-models/starlight-theme/route-middleware' });
+				// search across the projects: the sibling sites' indexes that load
+				if (command === 'build' && options.searchProjects !== false && starlight.pagefind !== false) {
+					const own = typeof starlight.pagefind === 'object' ? starlight.pagefind : {};
+					const version = pagefindVersion(fileURLToPath(astroConfig.root));
+					const siblings = config.projects.filter((entry) => !entry.current).map((entry) => ({ url: entry.href }));
+					const merged = version && !own.mergeIndex ? await mergeableIndexes(siblings, version) : [];
+					if (merged.length > 0) {
+						updateConfig({ pagefind: { ...own, mergeIndex: merged } });
+						logger.info(`search: ${merged.length} of ${siblings.length} other projects merged`);
+					}
 				}
+				// the home page's title, no one-entry "On this page", and in the dev build the hero and
+				// prev/next links of the frontmatter into /<repo>/dev/
+				addRouteMiddleware({ entrypoint: '@max-models/starlight-theme/route-middleware' });
 				addIntegration({
 					name: '@max-models/starlight-theme/config',
 					hooks: {
@@ -231,12 +295,23 @@ export default function theme(options: ThemeOptions): StarlightPlugin {
 							if (config.citation) {
 								injectRoute({ pattern: '/cite', entrypoint: '@max-models/starlight-theme/routes/cite.astro', prerender: true });
 							}
-							// the max-models favicon, unless the site has its own
-							const own = new URL('favicon.svg', astro.publicDir);
-							if (starlight.favicon === undefined && !existsSync(fileURLToPath(own))) {
+							// the max-models favicon and home-screen icon, unless the site has its own
+							let siteIcon = starlight.favicon !== undefined;
+							try {
+								siteIcon ||= existsSync(fileURLToPath(new URL('favicon.svg', astro.publicDir)));
+								siteIcon ||= existsSync(fileURLToPath(new URL('apple-touch-icon.png', astro.publicDir)));
+							} catch {
+								// no publicDir in a test
+							}
+							if (!siteIcon) {
 								injectRoute({
 									pattern: '/favicon.svg',
 									entrypoint: '@max-models/starlight-theme/routes/favicon.svg.ts',
+									prerender: true,
+								});
+								injectRoute({
+									pattern: '/apple-touch-icon.png',
+									entrypoint: '@max-models/starlight-theme/routes/apple-touch-icon.png.ts',
 									prerender: true,
 								});
 							}

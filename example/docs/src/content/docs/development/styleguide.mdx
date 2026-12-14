@@ -1,0 +1,153 @@
+---
+title: Style guide
+description: The palette, type, figures and components of the theme, on one page.
+---
+
+import { Aside, Badge, Card, CardGrid, LinkButton, LinkCard, Steps, TabItem, Tabs } from '@astrojs/starlight/components';
+import MethodCard from '@max-models/starlight-theme/components/MethodCard.astro';
+
+This page is the theme's own specimen sheet: everything below is the markup a project writes, with
+the look of the shared theme. Use it when changing the theme, or as a reference for a new page.
+
+## Palette
+
+The warm paper and ink, the teal accent, and the eight colours of the figures. A site can override
+any of them in its own `customCss`.
+
+<div class="swatches not-content">
+	<div><span style="background: var(--sl-color-bg)"></span><code>--sl-color-bg</code><small>paper</small></div>
+	<div><span style="background: var(--sl-color-text)"></span><code>--sl-color-text</code><small>ink</small></div>
+	<div><span style="background: var(--sl-color-accent)"></span><code>--sl-color-accent</code><small>accent</small></div>
+	<div><span style="background: var(--sl-color-accent-low)"></span><code>--sl-color-accent-low</code><small>accent low</small></div>
+	<div><span style="background: var(--sl-color-accent-high)"></span><code>--sl-color-accent-high</code><small>accent high</small></div>
+	<div><span style="background: var(--sl-color-gray-6)"></span><code>--sl-color-gray-6</code><small>rule</small></div>
+	<div><span style="background: var(--mm-code-bg)"></span><code>--mm-code-bg</code><small>code</small></div>
+	<div><span style="background: var(--mm-data-1)"></span><code>--mm-data-1</code><small>figure 1</small></div>
+	<div><span style="background: var(--mm-data-2)"></span><code>--mm-data-2</code><small>figure 2</small></div>
+	<div><span style="background: var(--mm-data-3)"></span><code>--mm-data-3</code><small>figure 3</small></div>
+	<div><span style="background: var(--mm-data-4)"></span><code>--mm-data-4</code><small>figure 4</small></div>
+	<div><span style="background: var(--mm-data-5)"></span><code>--mm-data-5</code><small>figure 5</small></div>
+</div>
+
+## Type
+
+The page title and the first two levels are Source Serif 4; the text is Source Sans 3; code is
+Source Code Pro. Running text keeps a book's measure, figures and code take the column.
+
+### A third-level heading, in the serif
+
+#### A fourth-level heading, in the sans
+
+A paragraph with a [link](#type), inline `code`, a number 1234.5, and a formula $e^{i\pi} + 1 = 0$.
+The measure is ~70 characters; this paragraph is long enough to show where it stops, and the
+heading above it starts at the same left edge as the text.
+
+> A quotation, set in the serif italic with a quiet rule: the theme's note in a paper.
+
+---
+
+## Figures, tables and code
+
+A captioned figure is numbered on the page; the caption stays at the measure even when the figure
+takes the whole column.
+
+- A list item, with a nested list:
+  - the nested item;
+  - another one.
+- A second item.
+
+| Quantity | Symbol | Value |
+| --- | --- | ---: |
+| Speed of light | $c$ | $2.998\times10^8$ m/s |
+| Elementary charge | $e$ | $1.602\times10^{-19}$ C |
+
+```python
+from example_pkg import Grid, Leapfrog
+
+grid = Grid(0, 1, 16)
+scheme = Leapfrog()
+```
+
+A display equation:
+
+$$
+\nabla \cdot \mathbf{E} = \frac{\rho}{\varepsilon_0}.
+$$
+
+## Asides and badges
+
+<Aside type="note" title="A note">
+	The note, tip, caution and danger boxes are tinted paper with a small label, not a coloured bar.
+</Aside>
+
+A <Badge text="badge" variant="tip" /> in a sentence, and a <Badge text="note" /> without a variant.
+
+## Cards and buttons
+
+<CardGrid>
+	<Card title="A card">
+		The theme's cards are ruled rows, not boxes with an icon tile.
+	</Card>
+	<Card title="Another card">
+		The rule above each is the same hairline as the rest of the page.
+	</Card>
+</CardGrid>
+
+<LinkCard title="A link card" href="/starlight-theme/development/docs/" description="With a description, as Starlight writes them." />
+
+<LinkButton href="/starlight-theme/getting-started/installation/">A primary button</LinkButton>
+<LinkButton href="https://github.com/max-models/starlight-theme" variant="minimal" icon="external">A minimal one</LinkButton>
+
+## Tabs and steps
+
+<Tabs>
+	<TabItem label="Python">
+		```python
+		import example_pkg
+		```
+	</TabItem>
+	<TabItem label="Shell">
+		```sh
+		pip install example-pkg
+		```
+	</TabItem>
+</Tabs>
+
+<Steps>
+	1. Install the package.
+	2. Write a notebook in `tutorials/`.
+	3. Let the docs run it at build time.
+</Steps>
+
+## Method cards
+
+<MethodCard name="example_pkg.schemes.Leapfrog" />
+
+<style>{`
+	.swatches {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+		gap: 1rem;
+		margin-block: 1.5rem;
+	}
+	.swatches > div {
+		display: flex;
+		flex-direction: column;
+		gap: 0.35rem;
+	}
+	.swatches span {
+		display: block;
+		width: 100%;
+		height: 3rem;
+		border: 1px solid var(--sl-color-hairline);
+		border-radius: var(--mm-radius);
+	}
+	.swatches code {
+		font-size: var(--sl-text-xs);
+		overflow-wrap: anywhere;
+	}
+	.swatches small {
+		color: var(--sl-color-gray-3);
+		font-size: var(--sl-text-xs);
+	}
+`}</style>

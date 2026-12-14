@@ -9,8 +9,8 @@ when it bumps its version.
 |---|---|
 | `starlight-theme-init` | Sets up the docs of a project: `docs/`, the workflow, a Renovate config, Makefile targets |
 | `defineDocs()` | The whole `astro.config.mjs`: base path, KaTeX math (with macros), the theme, the API reference (starlight-pydocs) linked to the sibling projects, the link check, edit and GitHub links |
-| `theme()` Starlight plugin | The palette and the serif headings, a header with the wave logo, a row of section links, a stable/dev switch and a projects menu, the home page hero, a footer naming the project family, a "Cite" page, the KaTeX styles, the favicon and a share image. Used by `defineDocs`, or on its own in a site with its own config |
-| `components/` | `NotebookHeader`, `NotebookImage`, `RawHtml`, `PyVistaScene`: what the converted notebook pages use; `GalleryGrid`, `GalleryHeader`, `PlotlyFigure`: the gallery's (and the grid of the notebooks); `StartHere`: the list of links of a home page; `MethodCard`: one method card (see [Method cards](#method-cards)); `Header`, `Banner`, `Hero`, `SiteTitle`, `Footer`: Starlight's, replaced |
+| `theme()` Starlight plugin | The palette and the serif headings, a header with the wave logo and "max-models / <site>", a stable/dev switch, a row of section links, a projects menu and a colour-scheme button, page titles with their section and description, the home page hero, a footer in columns, a "Cite" page and a 404 page, the KaTeX styles, the favicon and a share image. Used by `defineDocs`, or on its own in a site with its own config |
+| `components/` | `NotebookHeader`, `NotebookImage`, `RawHtml`, `PyVistaScene`: what the converted notebook pages use; `GalleryGrid`, `GalleryHeader`, `PlotlyFigure`: the gallery's (and the grid of the notebooks); `StartHere`: the list of links of a home page; `MethodCard`: one method card (see [Method cards](#method-cards)); `Header`, `Banner`, `Hero`, `SiteTitle`, `PageTitle`, `ThemeSelect`, `Search`, `Footer`: Starlight's, replaced |
 | `starlight-notebooks` | Executes `tutorials/*.ipynb` (or another directory) and converts them into MDX pages (`tools/notebooks.py`, optionally on several MPI ranks) |
 | `starlight-gallery` | Runs example scripts (matplotlib or Plotly) and turns them into a gallery: a grid of cards and one page per script with its docstring, interactive figure and code (`tools/gallery.py`) |
 | `starlight-check-mdx` | Compiles every MDX page in seconds, to find a broken conversion before the build |
@@ -96,12 +96,13 @@ Other options:
 | `launch` | `['colab', 'binder']`: buttons on the notebook pages that run the notebook there |
 | `cpp` | `true` or `{ root }` for a project whose code is not Python (C++, Fortran, ...): `ref:` links and `snippet=` code blocks that read the source, checked at build time (see [Code references](#code-references)). `root` is the folder the paths are relative to, default the one above `docs/`. Leave out `pythonPackage` and `crossref: false` for no Python parts |
 | `remarkPlugins` | Remark plugins for every Markdown and MDX page, after the theme's own (and after the code references) |
-| `math` | `{ macros: { '\\vect': '\\boldsymbol{#1}' } }`: KaTeX macros for every page, also in the formulas of Plotly figures |
+| `math` | `{ macros: { '\\vect': '\\boldsymbol{#1}' } }`: KaTeX macros for every page, also in the formulas of Plotly figures. With `equations: true`, a display equation with a `\label{eq:key}` is numbered (\tag) and `\eqref{eq:key}` or `\ref{eq:key}` becomes its number; `numberEquations: true` numbers every display equation |
 | `logo` | Starlight's logo, e.g. `{ src: './src/assets/logo.svg' }`; without one the title has the max-models wave before it, `false` for neither. The favicon is the max-models one unless `public/favicon.svg` exists or `starlight.favicon` is set |
 | `release` | The line naming the latest release above the hero's title: from the GitHub releases by default, from PyPI with `{ pypi: 'distribution-name' }`, `false` for none |
 | `methodcard` | `true` or `{ title, exclude }`: the [method cards](#method-cards) of the package, on its API pages and a catalogue page |
 | `shareImage` | `false` for no share image (`<base>/og.png`, the header picture with the title and description, for link previews) |
-| `colorScheme` | The colours of a first visit: `'light'` (default, the paper palette) or `'auto'`, the reader's system setting. Readers can still pick any of the three in the theme menu |
+| `colorScheme` | The colours of a first visit: `'light'` (default, the paper palette) or `'auto'`, the reader's system setting. The button in the header still moves a reader through light, dark and auto |
+| `searchProjects` | `false` to search the site alone; by default the search also finds the pages of the other projects of the menu (see [Search](#search)) |
 
 and `starlight` / `astro` for anything else, merged over the result, e.g.
 `astro: { redirects: { '/tutorials/': '/guides/' } }` (site-root paths; `defineDocs` adds the base
@@ -154,8 +155,10 @@ the streamlines (they stand still for readers who prefer reduced motion). `hero.
 image beside the title, as in Starlight.
 
 Above the title is the latest release, read at build time (see `release`; the docs workflow passes
-`GITHUB_TOKEN` for the API, a local build reads the redirect of the releases page). `heroInstall` in
-the frontmatter shows a command to copy below the buttons:
+`GITHUB_TOKEN` for the API, a local build reads the redirect of the releases page). A `hero.title`
+that is a sentence rather than the project's name ("Where the beam is ionised, and what its fast ions
+do next.") gets the name above it in small capitals. On a phone the picture is a band above the
+title. `heroInstall` in the frontmatter shows a command to copy below the buttons:
 
 ```yaml
 heroInstall: pip install git+https://github.com/max-models/simgeometry
@@ -177,23 +180,61 @@ import StartHere from '@max-models/starlight-theme/components/StartHere.astro';
 
 `starlight-theme-init` writes a home page with both, and nav links with descriptions.
 
+The sections of a home page are numbered, 01, 02, ..., with a rule above each, and Starlight's
+`<Card>` and `<LinkCard>` show as a ruled list, without boxes or icons. Starlight's own 404 page gets
+no picture and the header's links as places to start from (a site's `src/content/docs/404.md` keeps
+its own).
+
+### Pages
+
+- Above the title, the sidebar groups that hold the page ("Examples / Basics"); under it, the page's
+  `description` as a lede, unless the text opens with it anyway (converted notebooks and gallery
+  scripts) or the page is built in code (the API reference).
+- The sidebar groups are in sentence case without a guide line, the current page on a tinted
+  ground; no rules separate the sidebar, the text and "On this page".
+- "On this page" is left out where it would list only "Overview", so the text and the code get
+  its width; on the API pages it lists the classes and functions, not their methods. The home
+  page's title in the browser is the site's name alone.
+- Asides are a tinted box with a small label (no coloured bar), previous/next one ruled row, the
+  notebook header a line of links.
+
 ### Type, text width, figures and code
 
 - Type: Source Sans 3 for the text, Source Serif 4 for the headings, Source Code Pro for code,
   bundled with the theme (fontsource), so every reader sees the same.
-- Running text, code blocks, figures and tables all take the full width of the column (between
-  the sidebar and "On this page").
+- Running text (paragraphs, lists, headings, asides) keeps a book's measure, `--mm-measure`
+  (70ch, about 67 characters); the whole column stops at `--mm-content-max` (56rem) on a wide
+  screen, so code, figures and tables do not grow to 1500 px. Figures and code take the column,
+  running text does not. A captioned figure is numbered, and its caption stays at the measure.
+- The page title and `h1`-`h3` are Source Serif 4; `h4` and below are the sans.
+- A display equation is centred in the measure; a numbered one keeps its number at the right of
+  the text, not of the whole column.
 - Figures with a caption (`<PlotlyFigure caption="..." />`, `<NotebookImage caption="..." />`)
   are numbered on each page, "Figure 1.", as in a paper; figures have no box around them.
-- Code blocks have a hairline frame and the language in the corner; shell commands get a plain
-  frame, not a terminal window. A site's own `starlight.expressiveCode` replaces these settings.
+- Code blocks sit on a sheet a step lighter than the page (`--mm-code-bg`), with a hairline frame
+  and a header strip naming the language that also holds the copy button; plain text (a notebook
+  cell's output) has no strip and a darker ground (`--mm-output-bg`). Shell commands get a plain
+  frame, not a terminal window; the syntax colours are the quieter `min-light`/`min-dark` themes.
+  A site's own `starlight.expressiveCode` replaces these settings.
+- Under a figure: **Full screen**, **PNG** and **SVG** downloads, **Data (CSV)** and a **Data**
+  table (from the Cartesian traces), and **Reset**; on a touch screen they are always visible.
+  A static figure opens its full size in a new tab, and its size is read from the file, so the page
+  does not move while it loads.
 - The gallery saves a dark copy of each matplotlib figure (`fig-N.dark.png`: black text and lines
   turned light, white backgrounds dark, the data's colours kept), shown in dark mode.
+- `@media print` forces the paper palette and black text, hides the chrome and the actions, wraps
+  code, keeps figures, tables and method cards from breaking, and prints the page's URL at the end.
+  It works from dark mode too; the code uses Expressive Code's light token colours on white.
+- Under the title, **Edit this page**, **Report an issue** and **Copy link**; the Starlight edit
+  link in the footer keeps working. The footer also has a **Back to top** link, and a
+  reading-progress hairline runs along the top where the browser supports scroll-driven
+  animations.
 
 ### Footer, citation and share image
 
-Below every page, a line names the project family (`https://<owner>.github.io/`) and links the
-sibling sites (from the built-in projects list), the license, the "Cite" page and the source.
+Below every page, the footer in columns: the site's name and description; its links (the source,
+the releases, the license, the "Cite" page); and the project family (`https://<owner>.github.io/`
+and the owner on GitHub). The sibling sites are in the header's "Projects" menu.
 `defineDocs` reads them from the project next to `pyproject`:
 
 - the license from `license` in `CITATION.cff`, `license = "..."` in `pyproject.toml`, or the first
@@ -201,8 +242,23 @@ sibling sites (from the built-in projects list), the license, the "Cite" page an
 - the citation from `CITATION.cff` (its `preferred-citation` if it has one): a `<base>/cite/` page
   with a one-line citation and BibTeX.
 
-The share image `<base>/og.png` (1200 x 630, with `og:image` and `twitter:card` in every page's
-head) is what GitHub, Slack and Mattermost show for a link to the site.
+The share image `<base>/og.png` (1200 x 630, with `og:image`, its alt text and `twitter:card` in
+every page's head) is what GitHub, Slack and Mattermost show for a link to the site. It is
+rendered with the bundled Source Serif 4, and a long title is wrapped or fitted rather than cut
+off; the build machine's fonts do not matter.
+
+### Search
+
+The search of a site also finds the pages of the other projects of the menu (the list in
+`lib/projects.ts`): a build merges their Pagefind indexes into its own (`pagefind.mergeIndex`), and
+each of their results names its project ("Halo exchange · mpiarray"). The site's own results count
+four times as much (`SIBLING_WEIGHT` in `lib/search-sites.ts`), so they come first when they match
+as well. Pagefind gives up on the whole search when one merged index fails to load, so the build
+merges only the indexes that load and come from the same Pagefind release (major and minor) as
+its own, and logs how many: a project without a site yet, or one built with another Pagefind, is
+left out until the next build. `searchProjects: false` turns this off; `npm run dev` has no search. The search dialog uses the
+site's palette, names the project of a sibling result, and `/` opens it (as well as the key
+hint of the header button).
 
 ### The projects menu
 
@@ -452,8 +508,9 @@ animation's controls, and the titles and the legend as text around the plot: the
 axis's title above it, the legend below it (a tap on an item hides its traces). They add to the
 height of the figure instead of taking it from the plot, which keeps its aspect ratio. The colour
 bars lie horizontally below the plot, one row each, so the plot keeps the full width; they too
-add to the height. On a touch screen the toolbar is hidden and a drag scrolls the page instead of
-zooming.
+add to the height. On a touch screen the hover toolbar is replaced by the figure's own
+**Full screen**, **PNG**, **SVG**, **Data** and **Reset** controls; a drag scrolls the page
+instead of zooming.
 
 An animation redraws its heatmaps on every frame, and a browser shows a new heatmap only once it
 has decoded its picture; until then the previous frame's heatmap stays underneath, so the figure
@@ -464,7 +521,8 @@ legends, annotations and colour bars (plotly.js does not typeset hover labels). 
 goes in `\text{...}`, e.g. `$\sigma_s\text{ [m}^2\text{]}$`: plotly.js takes the whole label as
 one formula. The component loads MathJax 3 (TeX to SVG, about 680 kB compressed) with the first
 figure on a page that has a formula, so other pages load nothing more; the KaTeX macros of the
-site (`math.macros`) apply to the figures too. plasma-plots writes its labels this way with
+site (`math.macros`) apply to the figures too. Body math is KaTeX and figure labels are MathJax;
+both use the same macros, and a page with no figure formula loads no MathJax. plasma-plots writes its labels this way with
 `plasma_plots.set_math("latex")`.
 
 **Web figures.** maxplotlib writes figures for this component, from a maxplotlib `Canvas` or any
@@ -488,7 +546,8 @@ override the palette in its `customCss`, for both `:root` (dark) and `:root[data
 
 `<PyodideDemo>` (from `@max-models/starlight-theme/components/PyodideDemo.astro`) runs a demo's
 Python in the reader's browser with [Pyodide](https://pyodide.org), version `PYODIDE_VERSION` of
-`lib/pyodide.mjs`. The Python, `docs/src/components/<name>_demo.py`, defines `run(**values)`,
+`lib/pyodide.mjs`. It waits for the reader to click **Run the demo** (about 10 s and several MB
+the first time); `autoStart` starts it when it comes near the screen instead. The Python, `docs/src/components/<name>_demo.py`, defines `run(**values)`,
 one keyword argument (with a default) per control, and returns
 `{"figure": <Plotly figure dict, or a list>, "numbers": {label: value}, "text": "..."}`:
 
@@ -632,16 +691,31 @@ npm install                                  # the theme and the example, as one
 npm run notebooks -w example/docs -- execute
 npm run dev                                  # http://localhost:4321/starlight-theme/
 npm test                                     # npm run test:js (vitest) and test:py (pytest, needs uv)
+npm run check                                # astro check of the example site
 ```
 
 `DOCS_CHANNEL=dev npm run build` builds the example as the dev site at `/starlight-theme/dev/`.
 
-`npm run test:visual` compares screenshots of the example site (home, installation and gallery, light
-and dark, and a phone) with the ones in `tests/visual/screenshots/` (Playwright; CI runs it in
-`test_visual.yml`). Build the site first without executing the notebooks and scripts (`npm run
-notebooks -w example/docs -- clean` and `npm run gallery -w example/docs -- clean` undo that), as CI
-does. After a deliberate change of the look, `npm run test:visual -- --update-snapshots` writes new
+`npm run test:visual` compares screenshots of the example site (home, installation, gallery,
+notebook and 404 page, light and dark, and a phone) with the ones in `tests/visual/screenshots/`,
+and checks its pages and the search in both colour schemes with axe for WCAG 2.2 A and AA
+(`tests/visual/accessibility.spec.ts`: contrast, names of links and buttons, landmarks; a failure
+lists the elements). Playwright; CI runs both in `test_visual.yml`, after executing the notebooks and the example
+scripts, so the figures and outputs in the screenshots are the real ones. Build the site that
+way before the screenshots:
+
+```sh
+npm run notebooks -w example/docs -- execute
+npm run gallery -w example/docs -- execute
+npm run build
+npm run test:visual
+```
+
+After a deliberate change of the look, `npm run test:visual -- --update-snapshots` writes new
 images: look at them, and commit them with the change, so the review shows the difference.
+
+The example site also has a [Style guide](example/docs/src/content/docs/development/styleguide.mdx)
+and a [Troubleshooting](example/docs/src/content/docs/development/troubleshooting.md) page.
 
 To try a change in a real project before a release, install the checkout into its `docs/` as a
 copy, `npm install --install-links ../../starlight-theme` (rerun it after each change, and go

@@ -140,6 +140,14 @@ const ratio = image && typeof image !== 'string' ? `aspect-ratio: ${image.width}
 				const iframe = document.createElement('iframe');
 				iframe.src = view.dataset.src!;
 				iframe.title = view.dataset.title ?? 'Interactive 3-D scene';
+				// the scene is a static, self-contained page; it needs its scripts, not the page
+				iframe.setAttribute('sandbox', 'allow-scripts');
+				iframe.setAttribute('allow', 'fullscreen');
+				iframe.setAttribute('referrerpolicy', 'no-referrer');
+				iframe.loading = 'lazy';
+				iframe.addEventListener('error', () => {
+					view.textContent = 'The interactive scene could not be loaded; the picture above is the static view.';
+				});
 				view.replaceChildren(iframe);
 				button.hidden = true;
 				figure.querySelector<HTMLElement>('.pyvista-hint')!.hidden = false;

@@ -3,7 +3,11 @@
 import type { APIRoute } from 'astro';
 
 const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-<path d="M3 17.5c3.2-8.5 6.4-8.5 9.6 0s6.4 8.5 9.6 0 4.27-5.67 6.4-4.25" fill="none" stroke="#087f7b" stroke-width="3.5" stroke-linecap="round"/>
+<style>
+	:root { color: #077773; }
+	@media (prefers-color-scheme: dark) { :root { color: #7cc4b9; } }
+</style>
+<path d="M3 17.5c3.2-8.5 6.4-8.5 9.6 0s6.4 8.5 9.6 0 4.27-5.67 6.4-4.25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
 </svg>
 `;
 
