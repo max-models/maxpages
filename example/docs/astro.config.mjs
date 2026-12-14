@@ -37,6 +37,8 @@ export default defineDocs({
 				{ label: 'Writing gallery examples', slug: 'development/gallery' },
 				{ label: 'Method cards', slug: 'development/method-cards' },
 				{ label: 'Live demos', slug: 'development/live-demos' },
+				{ label: 'Style guide', slug: 'development/styleguide' },
+				{ label: 'Troubleshooting', slug: 'development/troubleshooting' },
 			],
 		},
 	],
@@ -45,7 +47,7 @@ export default defineDocs({
 	// the method cards of example_pkg: a Numerics section on their API pages and /numerics/
 	methodcard: { pages: true, labels: { 'example_pkg.schemes': 'Time steps' } },
 	// \vect{E} in every page's math
-	math: { macros: { '\\vect': '\\boldsymbol{#1}' } },
+	math: { macros: { '\\vect': '\\boldsymbol{#1}' }, equations: true },
 	astro: {
 		redirects: { '/guides/': '/tutorials/' },
 	},

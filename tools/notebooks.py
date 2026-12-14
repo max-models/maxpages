@@ -358,6 +358,22 @@ def _fence_display(text: str, match: re.Match) -> str:
     return fenced + ("\n" + indent if rest.strip() else "")
 
 
+_SCRIPT = re.compile(r"<script\b[^>]*>.*?</script\s*>", re.IGNORECASE | re.DOTALL)
+_EVENT = re.compile(r"\son[a-z]+\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s>]+)", re.IGNORECASE)
+
+
+def sanitize_html(text: str) -> str:
+    """Drop scripts and event handlers from a cell's HTML output before it is inlined.
+
+    The notebooks are the site's own code, but a page is public: a contributed notebook must not
+    be able to run script in every reader's browser. SVG and the standalone PyVista scene are
+    separate outputs and keep their (needed) scripts.
+    """
+    without_scripts = _SCRIPT.sub("", text)
+    without_events = _EVENT.sub("", without_scripts)
+    return re.sub(r"javascript:", "", without_events, flags=re.IGNORECASE)
+
+
 def sanitize_markdown(text: str) -> str:
     """Make notebook markdown valid MDX, keeping code and math as they are."""
     out = []
@@ -544,10 +560,10 @@ def convert_output(output: dict, page: Page, tags: list[str], index: int) -> str
         return f'<NotebookImage src="{url}" />'
     if "image/svg+xml" in data:
         page.components.add("RawHtml")
-        return f"<RawHtml html={{{json.dumps(_text(data['image/svg+xml']))}}} />"
+        return f"<RawHtml html={{{json.dumps(sanitize_html(_text(data['image/svg+xml'])))}}} />"
     if "text/html" in data:
         page.components.add("RawHtml")
-        return f"<RawHtml html={{{json.dumps(_text(data['text/html']))}}} />"
+        return f"<RawHtml html={{{json.dumps(sanitize_html(_text(data['text/html'])))}}} />"
     if "text/markdown" in data:
         return sanitize_markdown(_text(data["text/markdown"]))
     if "text/latex" in data:

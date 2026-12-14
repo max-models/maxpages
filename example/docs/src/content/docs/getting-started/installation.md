@@ -6,7 +6,7 @@ description: Use the theme in a project's docs.
 In the project's `docs/`:
 
 ```sh
-npm install github:max-models/starlight-theme#v0.5.0
+npm install github:max-models/starlight-theme#v0
 ```
 
 `docs/astro.config.mjs` then only holds what is particular to the project:
@@ -31,11 +31,13 @@ export default defineDocs({
 Inline math such as $e^{i\pi} + 1 = 0$ works in every page, and so does display math:
 
 $$
-\nabla \cdot \mathbf{E} = \frac{\rho}{\varepsilon_0}.
+\nabla \cdot \mathbf{E} = \frac{\rho}{\varepsilon_0}. \label{eq:gauss}
 $$
+
+The equation above, $\eqref{eq:gauss}$, is Gauss's law.
 
 Macros from the `math` option of `defineDocs` work everywhere too: this site defines `\vect`, so
 `$\vect{E} = -\nabla \phi$` is $\vect{E} = -\nabla \phi$.
 
-Or start from scratch: `npx --package github:max-models/starlight-theme#v0.5.0 starlight-theme-init`
+Or start from scratch: `npx --package github:max-models/starlight-theme#v0 starlight-theme-init`
 in the root of the project writes the whole `docs/` setup.

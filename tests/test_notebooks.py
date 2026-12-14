@@ -25,6 +25,11 @@ PNG = base64.b64encode(b"\x89PNG\r\n\x1a\nfake").decode()
 GIF = base64.b64encode(b"GIF89afake").decode()
 
 
+def test_sanitize_html_drops_scripts_and_handlers():
+    assert notebooks.sanitize_html('<div onclick="x()">a</div><script>alert(1)</script>') == "<div>a</div>"
+    assert notebooks.sanitize_html('<a href="javascript:x">x</a>') == '<a href="x">x</a>'
+
+
 @pytest.mark.parametrize(
     ("markdown", "expected"),
     [

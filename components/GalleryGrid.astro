@@ -29,17 +29,31 @@ const groups = [...new Set(items.map((item) => item.group))].map((group) => ({
 	name: group,
 	items: items.filter((item) => item.group === group),
 }));
+const total = items.length;
 ---
 
 <div class="gallery not-content">
-	{filter && <input class="gallery-filter" type="search" placeholder={filterLabel} aria-label={filterLabel.replace(/…$/, '')} data-gallery-filter />}
+	{
+		filter && (
+			<div class="gallery-controls">
+				<input class="gallery-filter" type="search" placeholder={filterLabel} aria-label={filterLabel.replace(/…$/, '')} data-gallery-filter />
+				<p class="gallery-count" role="status" aria-live="polite" data-gallery-count>
+					{total} {total === 1 ? 'example' : 'examples'}
+				</p>
+			</div>
+		)
+	}
 	{
 		groups.map((group) => (
 			<section class="gallery-group" data-gallery-group>
-				{group.name && <h2 class="gallery-heading">{group.name}</h2>}
+				{group.name && (
+					<h2 class="gallery-heading">
+						{group.name} <span class="gallery-group-count">{group.items.length}</span>
+					</h2>
+				)}
 				<ul class="gallery-grid">
 					{group.items.map((item) => (
-						<li data-gallery-item data-text={`${item.title} ${item.summary}`.toLowerCase()}>
+						<li data-gallery-item data-text={`${item.title} ${item.summary} ${item.group}`.toLowerCase()}>
 							<a class="gallery-card" href={withBase(item.href)}>
 								<div class="gallery-thumb">
 									{item.thumbnail?.kind === 'plotly' && <PlotlyFigure src={item.thumbnail.src} thumbnail />}
@@ -49,7 +63,14 @@ const groups = [...new Set(items.map((item) => item.group))].map((group) => ({
 									{item.thumbnail?.kind === 'png' && item.thumbnail.dark && (
 										<img src={withBase(item.thumbnail.dark)} alt="" loading="lazy" class="is-dark" />
 									)}
-									{!item.thumbnail && <span class="gallery-empty">{item.placeholder ?? 'not run'}</span>}
+									{!item.thumbnail && (
+										<span class="gallery-empty">
+											<svg class="gallery-wave" viewBox="0 0 32 20" aria-hidden="true">
+												<path d="M2 10c3-8 6-8 9 0s6 8 9 0 6-8 9 0" />
+											</svg>
+											<span>{item.placeholder ?? 'Figures will appear when the examples run in the build.'}</span>
+										</span>
+									)}
 								</div>
 								<div class="gallery-text">
 									<h3>{item.title}</h3>
@@ -67,10 +88,13 @@ const groups = [...new Set(items.map((item) => item.group))].map((group) => ({
 
 <script>
 	const input = document.querySelector<HTMLInputElement>('[data-gallery-filter]');
+	const count = document.querySelector<HTMLElement>('[data-gallery-count]');
+	const all = document.querySelectorAll<HTMLElement>('[data-gallery-item]');
+	const label = (n: number) => `${n} ${n === 1 ? 'example' : 'examples'}`;
 	input?.addEventListener('input', () => {
 		const query = input.value.trim().toLowerCase();
 		let shown = 0;
-		document.querySelectorAll<HTMLElement>('[data-gallery-item]').forEach((item) => {
+		all.forEach((item) => {
 			const match = !query || (item.dataset.text ?? '').includes(query);
 			item.hidden = !match;
 			if (match) shown += 1;
@@ -79,32 +103,53 @@ const groups = [...new Set(items.map((item) => item.group))].map((group) => ({
 			group.hidden = !group.querySelector('[data-gallery-item]:not([hidden])');
 		});
 		document.querySelector<HTMLElement>('.gallery-none')!.hidden = shown > 0;
+		if (count) count.textContent = shown === all.length ? label(shown) : `${shown} of ${label(all.length)}`;
 	});
 </script>
 
 <style>
+	.gallery-controls {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 1rem;
+		margin-bottom: 1.5rem;
+	}
 	.gallery-filter {
 		box-sizing: border-box;
 		width: 100%;
 		max-width: 22rem;
-		margin-bottom: 1.5rem;
 		padding: 0.55rem 0.9rem;
 		border: 1px solid var(--sl-color-hairline-light);
-		border-radius: 0.25rem;
+		border-radius: var(--mm-radius);
 		background: var(--sl-color-bg-inline-code);
 		color: var(--sl-color-text);
 		font: inherit;
 		font-size: var(--sl-text-sm);
 	}
 	.gallery-filter:focus-visible {
-		outline: 2px solid var(--sl-color-text-accent);
+		outline: var(--mm-focus);
 		outline-offset: 2px;
 	}
+	.gallery-count {
+		margin: 0;
+		color: var(--sl-color-gray-3);
+		font-size: var(--sl-text-xs);
+	}
 	.gallery-heading {
+		display: flex;
+		align-items: baseline;
+		gap: 0.6rem;
 		margin: 2rem 0 1rem;
 		font-family: var(--mm-font-headings);
 		font-size: var(--sl-text-xl);
 		font-weight: 600;
+	}
+	.gallery-group-count {
+		font-family: var(--__sl-font-mono);
+		font-size: var(--sl-text-sm);
+		font-weight: 400;
+		color: var(--sl-color-gray-3);
 	}
 	.gallery-grid {
 		display: grid;
@@ -156,8 +201,23 @@ const groups = [...new Set(items.map((item) => item.group))].map((group) => ({
 		display: none;
 	}
 	.gallery-empty {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.5rem;
+		max-width: 15rem;
 		color: var(--sl-color-gray-2);
 		font-size: var(--sl-text-sm);
+		text-align: center;
+	}
+	.gallery-wave {
+		width: 3.5rem;
+		height: 2rem;
+		fill: none;
+		stroke: var(--sl-color-accent);
+		stroke-width: 1.5;
+		opacity: 0.45;
+		stroke-linecap: round;
 	}
 	.gallery-text {
 		padding: 0.9rem 1.1rem 1.1rem;

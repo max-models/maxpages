@@ -31,6 +31,9 @@ import { Icon } from '@astrojs/starlight/components';
 	function apply(theme: Theme): void {
 		StarlightThemeProvider.updatePickers(theme);
 		document.documentElement.dataset.theme = theme === 'auto' ? systemTheme() : theme;
+		const chrome = document.querySelector('meta[name="theme-color"]');
+		const bg = getComputedStyle(document.documentElement).getPropertyValue('--sl-color-bg').trim();
+		if (chrome && bg) chrome.setAttribute('content', bg);
 		if (typeof localStorage !== 'undefined') localStorage.setItem(storageKey, theme === 'auto' ? '' : theme);
 		for (const button of document.querySelectorAll<HTMLButtonElement>('starlight-theme-select button.scheme')) {
 			const label = `Colour scheme: ${names[theme]}. Switch to ${names[next[theme]].toLowerCase()}`;

@@ -40,6 +40,13 @@ jobs:
         working-directory: example
         run: uv sync --extra docs
 
+      # the screenshots show the figures, captions and code the example produces, not the "not run"
+      # placeholders of a build that only converts the notebooks
+      - name: Run the notebooks and the examples
+        run: |
+          npm run notebooks -w example/docs -- execute
+          npm run gallery -w example/docs -- execute
+
       - name: Build the example site
         run: npm run build
 

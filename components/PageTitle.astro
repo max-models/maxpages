@@ -2,39 +2,61 @@
 // The top of a page, as in a paper: the sidebar groups that hold it as a breadcrumb, the title, and
 // the page's `description` as a lede under it (lib/route-tweaks.ts, `ledeOf`: not where the text
 // repeats it). The theme plugin replaces Starlight's PageTitle with this one.
+import theme from 'virtual:starlight-theme/config';
 import { breadcrumb, ledeOf } from '../lib/route-tweaks.ts';
 
 const PAGE_TITLE_ID = '_top';
-const { entry, sidebar } = Astro.locals.starlightRoute;
+const { entry, sidebar, editUrl } = Astro.locals.starlightRoute;
 const trail = breadcrumb(sidebar as Parameters<typeof breadcrumb>[0]);
 const { title, description } = entry.data;
 const lede = ledeOf(description, entry.body);
+const issue = theme.github
+	? `${theme.source?.url ?? `https://github.com/${theme.github}`}/issues/new?title=${encodeURIComponent(`Docs: ${title}`)}&body=${encodeURIComponent(Astro.url.href)}`
+	: undefined;
 ---
 
 {
 	trail.length > 0 && (
-		<p class="trail" aria-label="Section">
-			{trail.map((label, index) => (
-				<>
-					{index > 0 && <span aria-hidden="true">/</span>}
-					<span>{label}</span>
-				</>
-			))}
-		</p>
+		<nav class="trail" aria-label="Breadcrumb">
+			<ol>
+				{trail.map((label, index) => (
+					<li>
+						{index > 0 && <span aria-hidden="true">/</span>}
+						<span aria-current={index === trail.length - 1 ? 'page' : undefined}>{label}</span>
+					</li>
+				))}
+			</ol>
+		</nav>
 	)
 }
 <h1 id={PAGE_TITLE_ID}>{title}</h1>
 {lede && <p class="lede">{lede}</p>}
+<p class="page-actions">
+	{editUrl && <a href={editUrl}>Edit this page</a>}
+	{editUrl && issue && <span aria-hidden="true">·</span>}
+	{issue && <a href={issue}>Report an issue</a>}
+	{(editUrl || issue) && <span aria-hidden="true">·</span>}
+	<button type="button" data-copy-page>Copy link</button>
+</p>
 
 <style>
 	@layer starlight.core {
 		.trail {
-			display: flex;
-			flex-wrap: wrap;
-			gap: 0 0.5rem;
 			margin: 1rem 0 0;
 			font-size: var(--sl-text-sm);
 			color: var(--sl-color-gray-2);
+		}
+		.trail ol {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0 0.5rem;
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+		.trail li {
+			display: inline-flex;
+			gap: 0.5rem;
 		}
 		.trail span[aria-hidden] {
 			color: var(--sl-color-gray-4);
@@ -57,5 +79,75 @@ const lede = ledeOf(description, entry.body);
 			color: var(--sl-color-gray-2);
 			text-wrap: pretty;
 		}
+		.page-actions {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.25rem 0.5rem;
+			margin-top: 0.6rem;
+			color: var(--sl-color-gray-3);
+			font-size: var(--sl-text-xs);
+		}
+		.page-actions a,
+		.page-actions button {
+			padding: 0;
+			border: 0;
+			background: none;
+			color: var(--sl-color-gray-2);
+			font: inherit;
+			text-decoration: none;
+			cursor: pointer;
+		}
+		.page-actions a:hover,
+		.page-actions button:hover {
+			color: var(--sl-color-text-accent);
+			text-decoration: underline;
+		}
 	}
 </style>
+
+<script>
+	// the link of the page, for a reader who wants to send it on
+	function addCopyButtons() {
+		for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy-page]:not([data-bound])')) {
+			button.dataset.bound = '';
+			button.addEventListener('click', async () => {
+				try {
+					await navigator.clipboard.writeText(location.href);
+					button.textContent = 'Copied';
+				} catch {
+					button.textContent = 'Could not copy';
+				}
+				setTimeout(() => (button.textContent = 'Copy link'), 1500);
+			});
+		}
+	}
+	addCopyButtons();
+	document.addEventListener('astro:page-load', addCopyButtons);
+
+	// A display formula carries its TeX in KaTeX's hidden <annotation>; a small button copies it.
+	function addTexButtons() {
+		for (const formula of document.querySelectorAll<HTMLElement>('.sl-markdown-content .katex-display:not([data-tex])')) {
+			const tex = formula.querySelector('annotation[encoding="application/x-tex"]')?.textContent?.trim();
+			if (!tex) continue;
+			formula.dataset.tex = '';
+			const button = document.createElement('button');
+			button.type = 'button';
+			button.className = 'mm-tex-copy';
+			button.textContent = 'TeX';
+			button.title = 'Copy the LaTeX of this equation';
+			button.setAttribute('aria-label', 'Copy the LaTeX of this equation');
+			button.addEventListener('click', async () => {
+				try {
+					await navigator.clipboard.writeText(tex);
+					button.textContent = 'Copied';
+				} catch {
+					button.textContent = 'Failed';
+				}
+				setTimeout(() => (button.textContent = 'TeX'), 1500);
+			});
+			formula.append(button);
+		}
+	}
+	addTexButtons();
+	document.addEventListener('astro:page-load', addTexButtons);
+</script>

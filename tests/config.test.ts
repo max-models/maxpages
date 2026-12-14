@@ -296,6 +296,7 @@ describe('theme plugin', () => {
 	it('serves the favicon unless the site has its own', () => {
 		expect(runTheme(theme({ repository: 'a/b' })).routes).toEqual([
 			{ pattern: '/favicon.svg', entrypoint: '@max-models/starlight-theme/routes/favicon.svg.ts', prerender: true },
+			{ pattern: '/apple-touch-icon.png', entrypoint: '@max-models/starlight-theme/routes/apple-touch-icon.png.ts', prerender: true },
 		]);
 		expect(runTheme(theme({ repository: 'a/b' }), { favicon: '/icon.png' }).routes).toEqual([]);
 		const publicDir = mkdtempSync(join(tmpdir(), 'public-'));
@@ -314,7 +315,7 @@ describe('theme plugin', () => {
 		expect(setup.virtual.site).toEqual({ title: 'simgeometry', description: 'Grids.' });
 		const without = runTheme(theme({ repository: 'a/b', shareImage: false }), {}, undefined, site);
 		expect(without.routes.map((route: Any) => route.pattern)).not.toContain('/og.png');
-		expect(without.starlight.head).toEqual([]);
+		expect(without.starlight.head).not.toContainEqual(expect.objectContaining({ attrs: expect.objectContaining({ property: 'og:image' }) }));
 	});
 
 	it('adds the Cite page with a citation, the wave logo without a logo of the site, and the release source', () => {

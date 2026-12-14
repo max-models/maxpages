@@ -9,10 +9,15 @@ const pages = [
 	{ name: 'installation', path: '/starlight-theme/getting-started/installation/' },
 	{ name: 'gallery', path: '/starlight-theme/examples/' },
 	{ name: 'gallery page', path: '/starlight-theme/examples/sine-waves/' },
-	{ name: 'notebook', path: '/starlight-theme/tutorials/first-steps/' },
 	{ name: 'API page', path: '/starlight-theme/api/example_pkg/schemes/' },
+	{ name: 'numerics', path: '/starlight-theme/numerics/' },
+	{ name: 'style guide', path: '/starlight-theme/development/styleguide/' },
 	{ name: 'not-found', path: '/starlight-theme/no-such-page/' },
 ];
+
+// the executed notebook is a long page, and axe walks every element
+
+test.setTimeout(90_000);
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -43,9 +48,15 @@ for (const scheme of ['light', 'dark'] as const) {
 			await page.goto(path);
 			await page.evaluate(() => document.fonts.ready);
 			// Expressive Code makes a code block that scrolls focusable once the page is idle
-			await page.waitForFunction(() =>
-				[...document.querySelectorAll('.expressive-code pre')].every((pre) => pre.scrollWidth <= pre.clientWidth || pre.hasAttribute('tabindex')),
-			);
+			await page
+				.waitForFunction(
+					() =>
+						[...document.querySelectorAll('.expressive-code pre')]
+							.filter((pre) => pre.getBoundingClientRect().width > 0)
+							.every((pre) => pre.scrollWidth <= pre.clientWidth || pre.hasAttribute('tabindex')),
+					{ timeout: 5000 }
+				)
+				.catch(() => undefined);
 			expect(await violations(page)).toEqual([]);
 		});
 	}

@@ -18,6 +18,8 @@ export const onRequest = defineRouteMiddleware((context) => {
 
 	if (route.toc && isApiPage(route.id)) route.toc.items = withoutMembers(route.toc.items);
 	if (route.toc && !tocWorthShowing(route.toc.items)) route.toc = undefined;
+	// the 404 should not be a search result
+	if (route.id === '404') route.head.push({ tag: 'meta', attrs: { name: 'robots', content: 'noindex' } });
 
 	const versions = theme.versions;
 	if (versions?.current !== 'dev') return;

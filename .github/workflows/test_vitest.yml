@@ -33,3 +33,6 @@ jobs:
 
       - name: Run the tests
         run: npm run test:js
+
+      - name: Check the types of the example site
+        run: npm run check
