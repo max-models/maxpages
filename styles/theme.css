@@ -42,11 +42,18 @@
 	--mm-font-headings: 'Source Serif 4 Variable', 'Iowan Old Style', Charter, Georgia, serif;
 
 	/* the measure of running text, as in a book: paragraphs, lists and headings stop here, code,
-	   figures, tables and formulas take the whole column */
-	--mm-measure: 46rem;
+	   figures, tables and formulas take the whole column. 70ch is about 68 characters of Source
+	   Sans at 16px; the old 72ch was narrower than this, the 46rem of 0.17 was ~86 characters. */
+	--mm-measure: 70ch;
+	/* the widest the text, code and figures run: a book page on a wide monitor, not the whole
+	   space between the sidebar and "On this page" */
+	--mm-content-max: 56rem;
 	/* code on a sheet a step lighter than the page, its output a step darker */
 	--mm-code-bg: #0b1a25;
 	--mm-output-bg: #0e1f2a;
+	/* one radius and one focus ring for everything the theme adds */
+	--mm-radius: 0.25rem;
+	--mm-focus: 2px solid var(--sl-color-text-accent);
 
 	/* the data palette of figures (PlotlyFigure), after Okabe and Ito: colour-blind safe, in the
 	   order of their palette, lighter in dark mode */
@@ -128,7 +135,7 @@
 
 /* headings in the serif: the page title and the sections of a page */
 h1#_top,
-.sl-markdown-content :is(h1, h2) {
+.sl-markdown-content :is(h1, h2, h3) {
 	font-family: var(--mm-font-headings);
 	font-weight: 600;
 	letter-spacing: 0;
@@ -139,10 +146,13 @@ h1#_top,
 	counter-reset: mm-figure;
 }
 .mm-caption {
+	/* the figure may take the whole column; its caption stays a readable paragraph */
+	max-width: var(--mm-measure);
 	margin-top: 0.5rem;
 	color: var(--sl-color-gray-2);
 	font-size: var(--sl-text-sm);
 	line-height: 1.5;
+	text-wrap: pretty;
 }
 .mm-caption::before {
 	counter-increment: mm-figure;
@@ -226,12 +236,50 @@ h1#_top,
 }
 
 /*
- * Let the text column fill the space between the sidebar and the "On this page" column. Starlight
- * caps it at --sl-content-width (45rem); at 100% the TOC keeps its width and the content takes the rest.
+ * Let the text column fill the space between the sidebar and the "On this page" column, up to a
+ * book page. Starlight caps it at --sl-content-width (45rem); at 100% the TOC keeps its width and
+ * the content takes the rest, which on a 2560px screen is a 2100px column. The container is what
+ * holds the title, the text, the code and the figures, so capping it keeps them aligned and
+ * centres the page in the space the sidebar and the TOC leave.
  */
 @media (min-width: 72rem) {
 	:root[data-has-sidebar] {
 		--sl-content-width: 100%;
+	}
+}
+.content-panel > .sl-container {
+	max-width: var(--mm-content-max);
+	margin-inline: auto;
+}
+
+/* how far down the page the reader is: a hairline at the top, where the browser supports it */
+@supports (animation-timeline: scroll()) {
+	html::before {
+		content: '';
+		position: fixed;
+		inset-block-start: 0;
+		inset-inline: 0;
+		z-index: calc(var(--sl-z-index-navbar) + 1);
+		height: 2px;
+		background: var(--sl-color-text-accent);
+		transform: scaleX(0);
+		transform-origin: 0 50%;
+		animation: mm-progress linear both;
+		animation-timeline: scroll(root block);
+		pointer-events: none;
+	}
+	@keyframes mm-progress {
+		from {
+			transform: scaleX(0);
+		}
+		to {
+			transform: scaleX(1);
+		}
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	html::before {
+		display: none;
 	}
 }
 
@@ -266,6 +314,101 @@ h1#_top,
 	max-width: var(--mm-measure);
 }
 
+/* paragraphs without a widow or an orphan as the last line */
+.sl-markdown-content :is(p, dd, li) {
+	text-wrap: pretty;
+}
+
+/* a quotation as in a paper: the serif italic and a quiet rule, not a grey block */
+.sl-markdown-content blockquote:not(:where(.not-content *)) {
+	border-inline-start: 1px solid var(--sl-color-accent-low);
+	padding-inline-start: 1.25rem;
+	color: var(--sl-color-gray-2);
+	font-family: var(--mm-font-headings);
+	font-size: var(--sl-text-lg);
+	font-style: italic;
+	line-height: 1.55;
+}
+.sl-markdown-content blockquote:not(:where(.not-content *)) p {
+	max-width: none;
+}
+
+/* a short centred rule for a break in the argument, not Starlight's full-width hairline */
+.sl-markdown-content hr:not(:where(.not-content *)) {
+	width: 4rem;
+	margin: 2.5rem auto;
+	border: 0;
+	border-top: 1px solid var(--sl-color-hairline-light);
+}
+
+/* tables: compact, tabular figures, and a header that stays while a long table scrolls */
+.sl-markdown-content table:not(:where(.not-content *)) {
+	font-size: var(--sl-text-sm);
+	font-variant-numeric: tabular-nums;
+}
+.sl-markdown-content thead th:not(:where(.not-content *)) {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	background: var(--sl-color-bg);
+}
+
+/* one focus ring, also on the theme's own buttons and links */
+:where(a, button, summary, input, select, textarea, [tabindex]):focus-visible {
+	outline: var(--mm-focus);
+	outline-offset: 2px;
+}
+
+/* a numbered display equation keeps the text measure, so its number is at the text's right edge */
+.sl-markdown-content > .katex-display:has(.tag) {
+	max-width: var(--mm-measure);
+	margin-inline: auto;
+}
+
+/* a display equation on hover: a small button that copies its LaTeX (components/PageTitle) */
+.sl-markdown-content .katex-display {
+	position: relative;
+}
+.mm-tex-copy {
+	position: absolute;
+	inset-block-start: 0.25rem;
+	inset-inline-end: 0.25rem;
+	padding: 0.1rem 0.35rem;
+	border: 1px solid var(--sl-color-hairline-light);
+	border-radius: var(--mm-radius);
+	background: var(--sl-color-bg);
+	color: var(--sl-color-gray-3);
+	font-family: var(--__sl-font-mono);
+	font-size: var(--sl-text-xs);
+	opacity: 0;
+	cursor: pointer;
+}
+.sl-markdown-content .katex-display:hover .mm-tex-copy,
+.mm-tex-copy:focus-visible {
+	opacity: 1;
+}
+.mm-tex-copy:hover {
+	color: var(--sl-color-text-accent);
+	border-color: var(--sl-color-text-accent);
+}
+@media (hover: none) {
+	.mm-tex-copy {
+		opacity: 0.55;
+	}
+}
+
+/* the selection and the scrollbars in the palette, not the browser's blue and grey */
+::selection {
+	background: color-mix(in srgb, var(--sl-color-accent) 30%, transparent);
+	color: var(--sl-color-text);
+}
+pre,
+.sidebar-content,
+.right-sidebar {
+	scrollbar-color: var(--sl-color-gray-5) transparent;
+	scrollbar-width: thin;
+}
+
 /* "On this page": a quiet label, the current section in the accent */
 .right-sidebar-panel h2 {
 	font-family: var(--__sl-font);
@@ -275,6 +418,29 @@ h1#_top,
 }
 .right-sidebar-panel a[aria-current='true'] {
 	font-weight: 600;
+}
+
+/* the search dialog in the page's palette, not Pagefind's own blue and grey */
+#starlight__search {
+	--pagefind-ui-primary: var(--sl-color-text-accent);
+	--pagefind-ui-text: var(--sl-color-text);
+	--pagefind-ui-background: var(--sl-color-bg);
+	--pagefind-ui-border: var(--sl-color-hairline-light);
+	--pagefind-ui-tag: var(--sl-color-bg-inline-code);
+	--pagefind-ui-border-radius: var(--mm-radius);
+	--pagefind-ui-font: var(--sl-font);
+}
+#starlight__search .pagefind-ui__result {
+	padding-block: 0.75rem;
+	border-top: 1px solid var(--sl-color-hairline);
+}
+#starlight__search .pagefind-ui__result-link {
+	color: var(--sl-color-text-accent);
+	font-weight: 600;
+}
+#starlight__search mark {
+	background: color-mix(in srgb, var(--sl-color-accent) 22%, transparent);
+	color: var(--sl-color-text);
 }
 
 /* the search field of the header: a plain box on the page's paper */
@@ -324,6 +490,10 @@ site-search > button[data-open-modal] kbd {
 	letter-spacing: 0.06em;
 	text-transform: uppercase;
 	color: var(--sl-color-text-accent);
+}
+/* on the tinted box the accent itself is 4.28:1 in light mode; the darker accent is not */
+:root[data-theme='light'] .starlight-aside__title {
+	color: var(--sl-color-accent-high);
 }
 .starlight-aside__title svg {
 	display: none;
@@ -413,4 +583,152 @@ site-search > button[data-open-modal] kbd {
 .sl-link-card:hover {
 	background: transparent;
 	border-top-color: var(--sl-color-text-accent);
+}
+
+/*
+ * Paper: a page printed from the docs, in dark mode too. Starlight's print.css comes before this
+ * file, so its light palette and its rules would otherwise be overridden by the dark one above.
+ * The chrome goes, the text is black on white, code wraps, and nothing breaks across a page in
+ * the middle of a figure, a table or a method card.
+ */
+.print-url {
+	display: none;
+}
+
+@media print {
+	:root,
+	:root[data-theme='light'],
+	:root[data-theme='dark'] {
+		--sl-color-white: #111111;
+		--sl-color-text: #111111;
+		--sl-color-text-accent: #05504d;
+		--sl-color-text-invert: #ffffff;
+		--sl-color-bg: #ffffff;
+		--sl-color-bg-nav: #ffffff;
+		--sl-color-bg-sidebar: #ffffff;
+		--sl-color-bg-inline-code: #f1f1f1;
+		--sl-color-bg-accent: #05504d;
+		--sl-color-accent: #05504d;
+		--sl-color-accent-high: #033a37;
+		--sl-color-accent-low: #e4f1ef;
+		--sl-color-hairline-light: #bbbbbb;
+		--sl-color-hairline: #d4d4d4;
+		--sl-color-hairline-shade: #eeeeee;
+		--sl-color-gray-2: #333333;
+		--sl-color-gray-3: #555555;
+		--sl-color-gray-4: #777777;
+		--sl-color-gray-5: #d4d4d4;
+		--sl-color-gray-6: #f1f1f1;
+		--sl-color-gray-7: #fafafa;
+		--sl-color-black: #ffffff;
+		--mm-code-bg: #f7f7f7;
+		--mm-output-bg: #f1f1f1;
+		color-scheme: light;
+	}
+
+	html,
+	body {
+		background: #fff !important;
+		color: #111;
+	}
+	html::before {
+		display: none;
+	}
+
+	/* the chrome of the screen: none of it is the paper */
+	.header,
+	.sidebar,
+	.right-sidebar,
+	.sl-banner,
+	.pagination-links,
+	.page-actions,
+	.notebook-header,
+	.gallery-header,
+	.gallery-filter,
+	.mm-demo,
+	.pyvista-caption,
+	.site-footer,
+	.back-to-top,
+	.hero .backdrop,
+	.hero .side,
+	.hero .actions,
+	.hero .install button,
+	.plotly-actions,
+	.plotly-status,
+	.plotly-legend,
+	.copy button,
+	button {
+		display: none !important;
+	}
+
+	.main-frame,
+	.content-panel,
+	.content-panel > .sl-container {
+		max-width: none !important;
+		width: auto !important;
+		margin: 0 !important;
+		padding-inline: 0 !important;
+	}
+	.main-pane {
+		--sl-content-width: 100%;
+		width: 100% !important;
+	}
+
+	.sl-markdown-content > :is(p, ul, ol, dl, blockquote, h1, h2, h3, h4, h5, h6, .sl-heading-wrapper, .starlight-aside, details),
+	.sl-markdown-content :is(figure, table, pre, .expressive-code, .method-card) {
+		max-width: none;
+	}
+
+	.sl-markdown-content pre,
+	.expressive-code pre {
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+		overflow: visible;
+	}
+
+	/* Expressive Code carries a light and a dark colour for every token; print uses the light one,
+	   because the paper is white even when the screen was dark */
+	.expressive-code .code span,
+	.expressive-code .line span {
+		/* the first theme of the pair (min-light, min-dark in lib/plugin.ts) is the light one */
+		color: var(--0, #111) !important;
+	}
+
+	.sl-markdown-content :is(h1, h2, h3) {
+		break-after: avoid;
+	}
+	.sl-markdown-content :is(p, li) {
+		orphans: 3;
+		widows: 3;
+	}
+	figure,
+	table,
+	pre,
+	.expressive-code,
+	.method-card,
+	.starlight-aside,
+	.plotly-wrap {
+		break-inside: avoid;
+	}
+
+	/* the address of a link, after it, for a reader with the paper in hand */
+	.sl-markdown-content a[href^='http']::after {
+		content: ' (' attr(href) ')';
+		font-size: 0.85em;
+		color: #555;
+		overflow-wrap: anywhere;
+	}
+
+	.print-url {
+		display: block;
+		margin-top: 2.5rem;
+		padding-top: 0.75rem;
+		border-top: 1px solid #d4d4d4;
+		color: #555;
+		font-size: 0.8rem;
+	}
+
+	@page {
+		margin: 18mm;
+	}
 }

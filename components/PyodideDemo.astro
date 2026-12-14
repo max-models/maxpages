@@ -30,11 +30,22 @@ export interface Props {
 	showCode?: boolean;
 	/** The name of the demo, for screen readers. */
 	label?: string;
+	/**
+	 * Start Python when the demo comes near the screen. Default false: a reader chooses to load
+	 * several megabytes, and a phone on a data plan is not made to do it while scrolling.
+	 */
+	autoStart?: boolean;
 }
 
-const { code, controls = [], packages = [], wheels = true, captions, caption, aspect = 1.6, showCode = true, label = 'Live demo' } = Astro.props as Props;
+const { code, controls = [], packages = [], wheels = true, captions, caption, aspect = 1.6, showCode = true, label = 'Live demo', autoStart = false } = Astro.props as Props;
 const figureCaptions = captions ?? [caption];
-const id = `mm-demo-${Math.random().toString(36).slice(2, 8)}`;
+// no Math.random(): the ids of a page are stable between builds
+const hash = (text: string) => {
+	let value = 2166136261;
+	for (let i = 0; i < text.length; i++) value = Math.imul(value ^ text.charCodeAt(i), 16777619);
+	return (value >>> 0).toString(36);
+};
+const id = `mm-demo-${hash(code)}`;
 ---
 
 <section
@@ -45,8 +56,14 @@ const id = `mm-demo-${Math.random().toString(36).slice(2, 8)}`;
 	data-packages={JSON.stringify(packages)}
 	data-wheels={wheels ? withBase('/' + WHEELS_JSON) : undefined}
 	data-cdn={PYODIDE_CDN}
+	data-auto-start={autoStart ? '' : undefined}
 >
-	<p class="mm-demo-status" role="status">Loading Python (about 10 s the first time)…</p>
+	<p class="mm-demo-status" role="status">{autoStart ? 'Python starts when the demo comes into view (about 10 s the first time).' : 'Run the demo in your browser (about 10 s the first time).'}</p>
+	{!autoStart && (
+		<button class="mm-demo-run" type="button" data-demo-run>
+			Run the demo
+		</button>
+	)}
 	{
 		controls.length > 0 && (
 			<form class="mm-demo-controls" onsubmit="return false">
@@ -135,6 +152,8 @@ const id = `mm-demo-${Math.random().toString(36).slice(2, 8)}`;
 
 	async function start(root: HTMLElement) {
 		const status = root.querySelector<HTMLElement>('.mm-demo-status')!;
+		root.querySelector<HTMLElement>('[data-demo-run]')?.remove();
+		status.textContent = 'Loading Python (about 10 s the first time)…';
 		const controls: Control[] = JSON.parse(root.dataset.controls ?? '[]');
 		const fields = controls.map((control) => root.querySelector<HTMLInputElement | HTMLSelectElement>(`[name="${control.name}"]`)!);
 		const frames = [...root.querySelectorAll<HTMLElement>('[data-plotly-live]')];
@@ -214,21 +233,26 @@ const id = `mm-demo-${Math.random().toString(36).slice(2, 8)}`;
 		update();
 	}
 
-	// a demo starts when it comes near the screen, so a page that is only read loads no Python
+	// Python is several megabytes: a demo starts on a click, unless the page asks for it to start
+	// when it comes near the screen (`autoStart`)
+	const startAndReport = (root: HTMLElement) =>
+		start(root).catch((error) => {
+			root.querySelector<HTMLElement>('.mm-demo-status')!.textContent = `Could not start Python: ${pythonError(error)}`;
+		});
 	const observer = new IntersectionObserver(
 		(entries) => {
 			for (const entry of entries) {
 				if (!entry.isIntersecting) continue;
 				observer.unobserve(entry.target);
-				const root = entry.target as HTMLElement;
-				start(root).catch((error) => {
-					root.querySelector<HTMLElement>('.mm-demo-status')!.textContent = `Could not start Python: ${pythonError(error)}`;
-				});
+				startAndReport(entry.target as HTMLElement);
 			}
 		},
 		{ rootMargin: '400px' }
 	);
-	document.querySelectorAll<HTMLElement>('.mm-demo').forEach((root) => observer.observe(root));
+	document.querySelectorAll<HTMLElement>('.mm-demo').forEach((root) => {
+		if (root.hasAttribute('data-auto-start')) observer.observe(root);
+		else root.querySelector<HTMLElement>('[data-demo-run]')?.addEventListener('click', () => startAndReport(root), { once: true });
+	});
 </script>
 
 <style>
@@ -243,6 +267,19 @@ const id = `mm-demo-${Math.random().toString(36).slice(2, 8)}`;
 		min-height: 1.5em;
 		color: var(--sl-color-gray-3);
 		font-size: var(--sl-text-sm);
+	}
+	.mm-demo-run {
+		margin-bottom: 1rem;
+		padding: 0.4rem 1rem;
+		border: 1px solid var(--sl-color-text-accent);
+		border-radius: var(--mm-radius);
+		background: var(--sl-color-text-accent);
+		color: var(--sl-color-text-invert);
+		font-weight: 600;
+		cursor: pointer;
+	}
+	.mm-demo-run:hover {
+		filter: brightness(1.08);
 	}
 	.mm-demo-controls {
 		display: grid;

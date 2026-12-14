@@ -177,8 +177,12 @@ const backgrounds = background ? ('dark' in background ? [background.dark, backg
 
 	for (const button of document.querySelectorAll<HTMLButtonElement>('.hero [data-copy]')) {
 		button.addEventListener('click', async () => {
-			await navigator.clipboard.writeText(button.dataset.copy ?? '');
-			button.textContent = 'Copied';
+			try {
+				await navigator.clipboard.writeText(button.dataset.copy ?? '');
+				button.textContent = 'Copied';
+			} catch {
+				button.textContent = 'Could not copy';
+			}
 			setTimeout(() => (button.textContent = 'Copy'), 1500);
 		});
 	}
@@ -218,6 +222,7 @@ const backgrounds = background ? ('dark' in background ? [background.dark, backg
 		object-fit: cover;
 		/* on small screens a band above the title, fading out before the text */
 		opacity: 0.6;
+		-webkit-mask-image: linear-gradient(to bottom, #000 0, #000 18%, transparent 42%);
 		mask-image: linear-gradient(to bottom, #000 0, #000 18%, transparent 42%);
 	}
 
@@ -289,6 +294,9 @@ const backgrounds = background ? ('dark' in background ? [background.dark, backg
 		font-size: clamp(var(--sl-text-base), calc(0.0625rem + 2vw), var(--sl-text-xl));
 		color: var(--sl-color-gray-2);
 		text-wrap: balance;
+		/* keep "max-models" whole: a browser may otherwise break after the hyphen */
+		word-break: keep-all;
+		overflow-wrap: break-word;
 	}
 
 	.actions {
@@ -395,6 +403,7 @@ const backgrounds = background ? ('dark' in background ? [background.dark, backg
 		.backdrop :global(.hero-figure),
 		.backdrop-image {
 			opacity: 0.8;
+			-webkit-mask-image: linear-gradient(to right, transparent 15%, #000 55%);
 			mask-image: linear-gradient(to right, transparent 15%, #000 55%);
 		}
 	}

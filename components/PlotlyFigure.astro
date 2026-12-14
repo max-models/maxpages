@@ -39,7 +39,6 @@ const { src, live = false, status = 'Loading figure…', thumbnail = false, alt,
 if (!src && !live) throw new Error('PlotlyFigure needs a src, or live');
 const posterAlt = alt ?? caption ?? '';
 // a poster that cannot be loaded (e.g. not written by the build) leaves the "Loading" text
-const dropBroken = 'this.remove()';
 const macros = Object.keys(config.math?.macros ?? {}).length ? JSON.stringify(config.math!.macros) : undefined;
 ---
 
@@ -59,21 +58,53 @@ const macros = Object.keys(config.math?.macros ?? {}).length ? JSON.stringify(co
 				alt={posterAlt}
 				loading="lazy"
 				decoding="async"
-				onerror={dropBroken}
 			/>
 		)}
 		{poster && posterDark && (
-			<img class="plotly-poster light:sl-hidden" src={withBase(posterDark)} alt={posterAlt} loading="lazy" decoding="async" onerror={dropBroken} />
+			<img class="plotly-poster light:sl-hidden" src={withBase(posterDark)} alt={posterAlt} loading="lazy" decoding="async" />
 		)}
 		<span class="plotly-status" aria-live="polite">{status}</span>
 	</div>
+	{
+		!thumbnail && (
+			<>
+				<div class="plotly-actions" data-plotly-actions hidden>
+					<button type="button" data-plotly-expand>
+						Full screen
+					</button>
+					<button type="button" data-plotly-png>
+						PNG
+					</button>
+					<button type="button" data-plotly-svg>
+						SVG
+					</button>
+					<button type="button" data-plotly-csv>
+						Data (CSV)
+					</button>
+					<button type="button" data-plotly-reset>
+						Reset
+					</button>
+				</div>
+				<details class="plotly-data" data-plotly-data hidden>
+					<summary>Data</summary>
+					<div data-plotly-table />
+				</details>
+			</>
+		)
+	}
 	{caption && !thumbnail && <figcaption class="plotly-figcaption mm-caption">{caption}</figcaption>}
 </figure>
 
 <script>
 	import { COMPACT_COLORBAR_PAD, COMPACT_COLORBAR_ROW, COMPACT_QUERY, PALETTE_SIZE, calmLayout, colorbarCount, compactFigure, hasControls, legendEntries, movableTitle, movableYTitle, paletteFigure, themeControls, titleText, webHints, type Figure } from '../lib/plotly-theme.ts';
 	import { captionParts, formulaOf, hasMath, mathjaxConfig } from '../lib/mathjax.ts';
+	import { cartesian, csvOf, tableOf } from '../lib/figure-data.ts';
 	import { steadyHeatmaps } from '../lib/steady-images.ts';
+
+	// a poster that the build did not write should not leave an empty image in the page
+	for (const poster of document.querySelectorAll<HTMLImageElement>('.plotly-poster')) {
+		poster.addEventListener('error', () => poster.remove());
+	}
 	// MathJax 3 (TeX to SVG), served as a file of its own: a classic script that sets window.MathJax
 	// @ts-ignore: a URL import
 	import mathjaxUrl from 'mathjax/es5/tex-svg.js?url';
@@ -381,6 +412,102 @@ const macros = Object.keys(config.math?.macros ?? {}).length ? JSON.stringify(co
 		return response.json();
 	}
 
+	// The name of a downloaded figure: the file's name without its extension, else the caption
+	function fileName(frame: HTMLElement): string {
+		const src = frame.dataset.plotly;
+		if (src) return (src.split('/').at(-1) ?? 'figure').replace(/\.[^.]+$/, '');
+		const caption = frame.closest('figure')?.querySelector('figcaption')?.textContent?.trim();
+		return (caption || 'figure').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'figure';
+	}
+
+	function download(blob: Blob, name: string) {
+		const url = URL.createObjectURL(blob);
+		const anchor = document.createElement('a');
+		anchor.href = url;
+		anchor.download = name;
+		anchor.click();
+		setTimeout(() => URL.revokeObjectURL(url), 1000);
+	}
+
+	function dataTable(figure: Figure): HTMLElement | null {
+		const data = tableOf(figure);
+		if (!data) return null;
+		const table = document.createElement('table');
+		const head = table.createTHead().insertRow();
+		for (const title of ['Trace', 'x', 'y']) {
+			const cell = document.createElement('th');
+			cell.textContent = title;
+			head.append(cell);
+		}
+		const body = table.createTBody();
+		for (const row of data.rows) {
+			const tr = body.insertRow();
+			for (const value of row) tr.insertCell().textContent = value;
+		}
+		if (!data.truncated) return table;
+		const note = document.createElement('p');
+		note.className = 'plotly-data-note';
+		note.textContent = 'The first 200 rows; the CSV has all of them.';
+		const wrapper = document.createElement('div');
+		wrapper.append(table, note);
+		return wrapper;
+	}
+
+	// The small toolbar under a figure: full screen, the picture, the numbers, and the original view.
+	function addActions(item: (typeof rendered)[number]) {
+		const { element: plot, figure, Plotly } = item;
+		const frame = plot.closest<HTMLElement>('.plotly-figure');
+		const wrap = frame?.closest('.plotly-wrap');
+		if (!frame || !wrap || item.thumbnail) return;
+		const bar = wrap.querySelector<HTMLElement>('[data-plotly-actions]');
+		const details = wrap.querySelector<HTMLDetailsElement>('[data-plotly-data]');
+		if (!bar) return;
+		const button = (name: string) => bar.querySelector<HTMLButtonElement>(`[data-plotly-${name}]`);
+		const csv = button('csv');
+		if (csv && cartesian(figure).length === 0) csv.hidden = true;
+
+		bar.hidden = false;
+		button('expand')?.addEventListener('click', async () => {
+			if (document.fullscreenElement) await document.exitFullscreen();
+			else await frame.requestFullscreen?.();
+			// Plotly keeps the size it had before the frame went full screen
+			setTimeout(() => Plotly.Plots.resize(plot), 50);
+		});
+		const name = () => fileName(frame);
+		const aspect = () => (plot.clientWidth > 0 ? plot.clientHeight / plot.clientWidth : 0.625);
+		button('png')?.addEventListener('click', () => {
+			Plotly.downloadImage(plot, { format: 'png', filename: name(), width: 1600, height: Math.round(1600 * aspect()) });
+		});
+		button('svg')?.addEventListener('click', () => {
+			Plotly.downloadImage(plot, { format: 'svg', filename: name(), width: 1600, height: Math.round(1600 * aspect()) });
+		});
+		csv?.addEventListener('click', () => {
+			const text = csvOf(item.figure);
+			if (text) download(new Blob([text], { type: 'text/csv;charset=utf-8' }), `${name()}.csv`);
+		});
+		button('reset')?.addEventListener('click', () => {
+			const shown = themed(item.figure, false, new Set(), compactHeight(plot, item.figure, false));
+			// a new uirevision throws away the zoom and pan of the old view
+			shown.layout = { ...shown.layout, uirevision: `reset-${Date.now()}` };
+			item.hidden.clear();
+			Promise.resolve(Plotly.react(plot, shown))
+				.then(() => hasMath(item.figure) && Plotly.redraw(plot))
+				.then(() => syncLegend(item));
+		});
+		if (details) {
+			// built when opened, so it is the figure that is on the page, also after a live update
+			details.addEventListener('toggle', () => {
+				if (!details.open) return;
+				const table = dataTable(item.figure);
+				const target = details.querySelector<HTMLElement>('[data-plotly-table]');
+				if (!target) return;
+				if (table) target.replaceChildren(table);
+				else target.textContent = 'This figure has no Cartesian data to list.';
+			});
+			details.hidden = cartesian(figure).length === 0;
+		}
+	}
+
 	// `given`: the figure of a live frame, else it is fetched from data-plotly
 	async function render(element: HTMLElement, given?: Figure) {
 		const thumbnail = element.hasAttribute('data-thumbnail');
@@ -424,6 +551,7 @@ const macros = Object.keys(config.math?.macros ?? {}).length ? JSON.stringify(co
 			const item = { element: plot, figure, thumbnail, Plotly, hidden: new Set<number>() };
 			rendered.push(item);
 			syncLegend(item);
+			addActions(item);
 			element.classList.add('is-drawn');
 		} catch (error) {
 			element.textContent = `Could not load the figure (${(error as Error).message}).`;
@@ -619,7 +747,98 @@ const macros = Object.keys(config.math?.macros ?? {}).length ? JSON.stringify(co
 		clip-path: inset(50%);
 	}
 	.plotly-status {
-		color: var(--sl-color-gray-3);
+		color: var(--sl-color-gray-2);
 		font-size: var(--sl-text-sm);
+	}
+	/* once the figure is drawn the loading text is neither seen nor read */
+	.plotly-figure.is-drawn .plotly-status {
+		display: none;
+	}
+	/* Plotly's own hover toolbar: the page's paper and ink, not its default grey box */
+	.plotly-figure :global(.modebar) {
+		background: transparent !important;
+	}
+	.plotly-figure :global(.modebar-btn path) {
+		fill: var(--sl-color-gray-2) !important;
+	}
+	.plotly-figure :global(.modebar-btn:hover path),
+	.plotly-figure :global(.modebar-btn.active path) {
+		fill: var(--sl-color-text-accent) !important;
+	}
+	.plotly-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 0.75rem;
+		margin-top: 0.5rem;
+		font-size: var(--sl-text-xs);
+	}
+	.plotly-actions button {
+		padding: 0.2rem 0.5rem;
+		border: 1px solid var(--sl-color-hairline-light);
+		border-radius: var(--mm-radius);
+		background: transparent;
+		color: var(--sl-color-gray-2);
+		font: inherit;
+		cursor: pointer;
+	}
+	.plotly-actions button:hover {
+		border-color: var(--sl-color-text-accent);
+		color: var(--sl-color-text-accent);
+	}
+	/* a mouse gets the actions when it is over the figure; a finger always sees them */
+	@media (hover: hover) {
+		.plotly-actions {
+			opacity: 0;
+			transition: opacity 0.15s ease;
+		}
+		.plotly-wrap:hover .plotly-actions,
+		.plotly-actions:focus-within {
+			opacity: 1;
+		}
+	}
+	.plotly-data {
+		margin-top: 0.5rem;
+		font-size: var(--sl-text-sm);
+	}
+	.plotly-data summary {
+		cursor: pointer;
+		color: var(--sl-color-gray-2);
+	}
+	.plotly-data table {
+		display: block;
+		max-height: 22rem;
+		overflow: auto;
+		margin-top: 0.5rem;
+		border-collapse: collapse;
+		font-variant-numeric: tabular-nums;
+	}
+	.plotly-data :global(th),
+	.plotly-data :global(td) {
+		padding: 0.25rem 0.6rem;
+		border-bottom: 1px solid var(--sl-color-hairline);
+		text-align: start;
+		white-space: nowrap;
+	}
+	.plotly-data :global(th) {
+		position: sticky;
+		top: 0;
+		background: var(--sl-color-bg);
+	}
+	.plotly-data-note {
+		margin: 0.35rem 0 0;
+		color: var(--sl-color-gray-3);
+		font-size: var(--sl-text-xs);
+	}
+	/* a figure taken full screen: the page's paper, not the plot's transparent ground */
+	.plotly-figure:fullscreen {
+		width: 100vw;
+		height: 100vh;
+		padding: 2rem;
+		background: var(--sl-color-bg);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.plotly-actions {
+			transition: none;
+		}
 	}
 </style>

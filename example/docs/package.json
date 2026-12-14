@@ -9,7 +9,8 @@
     "preview": "astro preview",
     "notebooks": "starlight-notebooks",
     "astro": "astro",
-    "gallery": "starlight-gallery"
+    "gallery": "starlight-gallery",
+    "check": "astro check"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.42.6",

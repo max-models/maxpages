@@ -1,28 +1,63 @@
 ---
 // A static image: a notebook cell's output or a gallery script's matplotlib figure, stored under
 // public/ (written by the starlight-notebooks and starlight-gallery tools). With `dark`, that image
-// is shown in dark mode instead; with `caption`, a numbered caption below it.
+// is shown in dark mode instead; with `caption`, a numbered caption below it. The image's size is
+// read from the file, so the page does not move while it loads, and a click opens the full size.
+import { join } from 'node:path';
+import sharp from 'sharp';
+
 export interface Props {
 	/** Site-root path of the image, e.g. "/tutorials/first-steps/1.png". */
 	src: string;
 	/** Site-root path of the image for dark mode. */
 	dark?: string;
+	/** A text alternative; the caption when there is none. Empty for a decorative output. */
 	alt?: string;
 	caption?: string;
+	/** "eager" for the first figure above the fold. */
+	loading?: 'lazy' | 'eager';
 }
-const { src, dark, alt = 'Notebook output', caption } = Astro.props;
+const { src, dark, alt, caption, loading = 'lazy' } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const description = alt ?? caption ?? '';
+
+// the size of the file, for width/height attributes (the caption and the figure keep their place)
+async function sizeOf(path: string): Promise<{ width?: number; height?: number }> {
+	try {
+		const { width, height } = await sharp(join(process.cwd(), 'public', path.replace(/^\//, ''))).metadata();
+		return { width, height };
+	} catch {
+		return {};
+	}
+}
+const size = await sizeOf(src);
+const full = base + src;
 ---
 
 <figure class="notebook-figure">
-	<img class:list={['notebook-image', { 'has-dark': dark }]} src={base + src} alt={alt} loading="lazy" />
-	{dark && <img class="notebook-image is-dark" src={base + dark} alt={alt} loading="lazy" />}
+	<a class="mm-figure-link" href={full} target="_blank" rel="noopener" aria-label="Open the figure full size">
+		<img
+			class:list={['notebook-image', { 'has-dark': dark }]}
+			src={base + src}
+			alt={description}
+			width={size.width}
+			height={size.height}
+			loading={loading}
+			decoding="async"
+		/>
+		{dark && <img class="notebook-image is-dark" src={base + dark} alt={description} width={size.width} height={size.height} loading={loading} decoding="async" />}
+	</a>
 	{caption && <figcaption class="mm-caption">{caption}</figcaption>}
 </figure>
 
 <style>
 	.notebook-figure {
 		margin-block: 1rem;
+	}
+	.mm-figure-link {
+		display: block;
+		color: inherit;
+		text-decoration: none;
 	}
 	.notebook-image {
 		display: block;
@@ -38,5 +73,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 	:global([data-theme='dark']) .notebook-image.has-dark,
 	:global([data-theme='light']) .notebook-image.is-dark {
 		display: none;
+	}
+	.mm-figure-link:focus-visible {
+		outline: var(--mm-focus);
+		outline-offset: 3px;
 	}
 </style>

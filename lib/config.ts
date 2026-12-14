@@ -35,6 +35,7 @@ import {
 import theme, { type LaunchService, type NavLink, type Versions } from './plugin.ts';
 import { dependencyProjects, inventoryUrl, projects as defaultProjects, type Project } from './projects.ts';
 import { remarkDarkImages } from './dark-images.ts';
+import { rehypeEquations } from './equations.ts';
 import { remarkSourceRefs } from './source-refs.ts';
 import { rehypeRebase } from './rebase.ts';
 import { blobUrl, editUrl, pydocsSourceLink, resolveSource, type SourceOptions } from './source.ts';
@@ -105,8 +106,13 @@ export interface DocsOptions {
 	projectsUrl?: string | false;
 	/** Buttons on the notebook pages that run the notebook in Colab or Binder. Default none. */
 	launch?: LaunchService[];
-	/** KaTeX settings: `macros` such as `{ '\\vec': '\\boldsymbol{#1}' }`, for every page. */
-	math?: { macros?: Record<string, string> };
+	/**
+	 * KaTeX settings: `macros` such as `{ '\\vec': '\\boldsymbol{#1}' }`, for every page; with
+	 * `equations`, display equations with a `\label{eq:key}` are numbered and `\eqref{eq:key}` (or
+	 * `\ref`) becomes the number (`numberEquations` numbers every display equation, not only the
+	 * labelled ones).
+	 */
+	math?: { macros?: Record<string, string>; equations?: boolean; numberEquations?: boolean };
 	/** Starlight's logo, e.g. `{ src: './src/assets/logo.svg' }`; the wave of the theme when unset, `false` for none. */
 	logo?: StarlightUserConfig['logo'] | false;
 	/**
@@ -279,14 +285,20 @@ export default function defineDocs(options: DocsOptions): AstroUserConfig {
 		])
 	);
 
-	const remarkPlugins: NonNullable<UnifiedProcessorOptions['remarkPlugins']> = [remarkMath, remarkDarkImages];
+	const remarkPlugins: NonNullable<UnifiedProcessorOptions['remarkPlugins']> = [
+		remarkMath,
+		remarkDarkImages,
+	];
 	if (options.cpp && source) {
 		const sourceRoot = typeof options.cpp === 'object' && options.cpp.root ? resolve(options.cpp.root) : root;
 		remarkPlugins.push([remarkSourceRefs, { root: sourceRoot, source, branch: sourceBranch }]);
 	}
 	remarkPlugins.push(...(options.remarkPlugins ?? []));
 
-	const rehypePlugins: RehypePlugins = [[rehypeKatex, { macros: options.math?.macros ?? {} }]];
+	const rehypePlugins: RehypePlugins = [
+		...(options.math?.equations ? [[rehypeEquations, { number: options.math.numberEquations ?? false }] as const] : []),
+		[rehypeKatex, { macros: options.math?.macros ?? {} }],
+	];
 	// the dev build: content links to /<repo>/... into /<repo>/dev/ (before the link check)
 	if (versions?.current === 'dev') rehypePlugins.push([rehypeRebase, { from: versions.stable, to: versions.dev }]);
 

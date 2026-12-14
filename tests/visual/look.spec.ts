@@ -9,6 +9,8 @@ const pages = [
 	{ name: 'installation', path: '/starlight-theme/getting-started/installation/' },
 	{ name: 'gallery', path: '/starlight-theme/examples/' },
 	{ name: 'notebook', path: '/starlight-theme/tutorials/first-steps/' },
+	{ name: 'api', path: '/starlight-theme/api/example_pkg/' },
+	{ name: 'numerics', path: '/starlight-theme/numerics/' },
 	{ name: 'not-found', path: '/starlight-theme/no-such-page/' },
 ];
 
@@ -22,6 +24,25 @@ async function open(page: Page, path: string, scheme: 'light' | 'dark') {
 		svg?.pauseAnimations();
 		svg?.setCurrentTime(0);
 	});
+	// the figures are drawn when they come into view; the screenshot must not race them
+	await page.waitForFunction(() =>
+		[...document.querySelectorAll('.plotly-figure')]
+			.filter((element) => {
+				const rect = element.getBoundingClientRect();
+				return rect.bottom > 0 && rect.top < innerHeight;
+			})
+			.every((element) => element.classList.contains('is-drawn'))
+	);
+	await page.evaluate(() =>
+		Promise.all(
+			[...document.images]
+				.filter((image) => {
+					const rect = image.getBoundingClientRect();
+					return rect.bottom > 0 && rect.top < innerHeight;
+				})
+				.map((image) => image.decode?.().catch(() => undefined))
+		)
+	);
 }
 
 for (const scheme of ['light', 'dark'] as const) {
@@ -41,3 +62,19 @@ for (const { name, path } of pages.slice(0, 2)) {
 		await expect(page).toHaveScreenshot(`${name}-phone.png`);
 	});
 }
+
+// Between the phone and the desktop: the header has the sections menu and no room for the nav.
+test('installation, tablet', async ({ page }) => {
+	await page.setViewportSize({ width: 900, height: 1100 });
+	await open(page, '/starlight-theme/getting-started/installation/', 'light');
+	await expect(page).toHaveScreenshot('installation-tablet.png');
+});
+
+// A page printed from the dark theme: black on white, no header, the code readable.
+test('installation, print from dark', async ({ page }) => {
+	await page.setViewportSize({ width: 1024, height: 1400 });
+	await page.emulateMedia({ media: 'print' });
+	await open(page, '/starlight-theme/getting-started/installation/', 'dark');
+	expect(await page.evaluate(() => getComputedStyle(document.body).color)).toBe('rgb(17, 17, 17)');
+	await expect(page).toHaveScreenshot('installation-print.png');
+});

@@ -9,9 +9,19 @@ import { withBase } from '../utils/base';
 
 const { siteTitle } = Astro.locals.starlightRoute;
 const owner = theme.repository.split('/')[0];
+// the stable/dev switch of the header is hidden on a phone; the footer keeps it within reach
+const versions = theme.versions;
+const page = versions ? Astro.url.pathname.slice(versions[versions.current].length) : '';
+const versionLinks = versions
+	? (['stable', 'dev'] as const).map((name) => ({ name, href: versions[name] + page, current: versions.current === name }))
+	: [];
+const issue = theme.github
+	? `${theme.source?.url ?? `https://github.com/${theme.github}`}/issues/new?title=${encodeURIComponent(`Docs: ${theme.site.title}`)}&body=${encodeURIComponent(Astro.url.href)}`
+	: undefined;
 const links = [
 	theme.source && { label: `Source on ${theme.source.label}`, href: theme.source.url },
 	theme.github && { label: 'Releases', href: `https://github.com/${theme.github}/releases` },
+	theme.github && { label: 'Report an issue', href: issue },
 	theme.license && { label: `${theme.license.name} license`, href: theme.license.href },
 	theme.citation && { label: 'Cite', href: withBase('/cite/') },
 ].filter((link): link is { label: string; href: string | undefined } => Boolean(link));
@@ -31,12 +41,26 @@ const links = [
 			</nav>
 		)
 	}
+	{versionLinks.length > 0 && (
+		<nav aria-label="Version">
+			<p class="heading">Version</p>
+			{versionLinks.map((link) => (
+				<a href={link.href} aria-current={link.current ? 'page' : undefined}>
+					{link.name}
+				</a>
+			))}
+		</nav>
+	)}
 	<nav aria-label={theme.family.name}>
 		<p class="heading">{owner}</p>
 		<a href={theme.family.href}>All projects</a>
 		<a href={`https://github.com/${owner}`}>{owner} on GitHub</a>
 	</nav>
 </div>
+<p class="print-url" data-pagefind-ignore>
+	{theme.site.title} — {Astro.url.href}
+</p>
+<a class="back-to-top" href="#_top" data-pagefind-ignore>Back to top ↑</a>
 
 <style>
 	.site-footer {
@@ -87,5 +111,19 @@ const links = [
 	a:hover {
 		color: var(--sl-color-text-accent);
 		text-decoration: underline;
+	}
+	.back-to-top {
+		display: inline-block;
+		margin-top: 1.5rem;
+		color: var(--sl-color-gray-2);
+		font-size: var(--sl-text-sm);
+		text-decoration: none;
+	}
+	.back-to-top:hover {
+		color: var(--sl-color-text-accent);
+	}
+	.site-footer a[aria-current='page'] {
+		color: var(--sl-color-text-accent);
+		font-weight: 600;
 	}
 </style>
