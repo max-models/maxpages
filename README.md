@@ -700,9 +700,18 @@ npm run check                                # astro check of the example site
 notebook and 404 page, light and dark, and a phone) with the ones in `tests/visual/screenshots/`,
 and checks its pages and the search in both colour schemes with axe for WCAG 2.2 A and AA
 (`tests/visual/accessibility.spec.ts`: contrast, names of links and buttons, landmarks; a failure
-lists the elements). Playwright; CI runs both in `test_visual.yml`. Build the site first without executing the notebooks and scripts (`npm run
-notebooks -w example/docs -- clean` and `npm run gallery -w example/docs -- clean` undo that), as CI
-does. After a deliberate change of the look, `npm run test:visual -- --update-snapshots` writes new
+lists the elements). Playwright; CI runs both in `test_visual.yml`, after executing the notebooks and the example
+scripts, so the figures and outputs in the screenshots are the real ones. Build the site that
+way before the screenshots:
+
+```sh
+npm run notebooks -w example/docs -- execute
+npm run gallery -w example/docs -- execute
+npm run build
+npm run test:visual
+```
+
+After a deliberate change of the look, `npm run test:visual -- --update-snapshots` writes new
 images: look at them, and commit them with the change, so the review shows the difference.
 
 The example site also has a [Style guide](example/docs/src/content/docs/development/styleguide.mdx)
