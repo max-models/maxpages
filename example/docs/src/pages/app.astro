@@ -1,0 +1,65 @@
+---
+// An app page on the shared layout: the top bar, a full-width shell, cards, controls. Served at
+// /app/ of the example site; see "Apps" under Development.
+import AppLayout from '@max-models/maxpages/app/AppLayout.astro';
+import AppShell from '@max-models/maxpages/app/AppShell.astro';
+import Card from '@max-models/maxpages/app/Card.astro';
+---
+
+<AppLayout title="Example app" site="maxpages" family="max-models" home={import.meta.env.BASE_URL}>
+	<a slot="nav" href={import.meta.env.BASE_URL} aria-current="page">Docs</a>
+	<a slot="nav" href="https://github.com/max-models/maxpages">GitHub</a>
+
+	<AppShell wide>
+		<div class="mm-toolbar" role="toolbar" aria-label="actions">
+			<button class="mm-button" type="button" aria-pressed="false" id="pause">Pause</button>
+			<button class="mm-button" type="button">Restart</button>
+			<span class="mm-sep"></span>
+			<select class="mm-select" aria-label="quantity">
+				<option>field energy</option>
+				<option>kinetic energy</option>
+			</select>
+		</div>
+	</AppShell>
+	<AppShell wide>
+		<div class="grid">
+			<Card title="Settings">
+				<label class="field"><span>amplitude <b id="amp-out">40%</b></span><input class="mm-range" type="range" min="0" max="100" value="40" id="amp" style="--fill: 40%" /></label>
+				<p class="mm-muted">Letting go of a slider starts the run again.</p>
+			</Card>
+			<Card title="Figure">
+				<div class="figure"><svg viewBox="0 0 200 60" role="img" aria-label="data colours">{[1, 2, 3, 4, 5, 6, 7, 8].map((k) => <rect x={(k - 1) * 25} y="10" width="22" height="40" fill={`var(--mm-data-${k})`} />)}</svg></div>
+			</Card>
+		</div>
+	</AppShell>
+	<AppShell wide>
+		<div class="mm-status"><span>t = 12.3 ns</span><span>frame 245</span></div>
+	</AppShell>
+</AppLayout>
+
+<style>
+	.grid {
+		display: grid;
+		gap: var(--mm-space-4);
+		grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+	}
+	.field {
+		display: grid;
+		gap: var(--mm-space-2);
+		font-size: var(--mm-text-sm);
+	}
+	.figure svg {
+		width: 100%;
+		height: auto;
+	}
+</style>
+
+<script>
+	const amp = document.getElementById('amp') as HTMLInputElement;
+	amp.addEventListener('input', () => {
+		amp.style.setProperty('--fill', `${amp.value}%`);
+		document.getElementById('amp-out')!.textContent = `${amp.value}%`;
+	});
+	const pause = document.getElementById('pause')!;
+	pause.addEventListener('click', () => pause.setAttribute('aria-pressed', String(pause.getAttribute('aria-pressed') !== 'true')));
+</script>

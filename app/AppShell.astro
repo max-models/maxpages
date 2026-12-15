@@ -1,0 +1,22 @@
+---
+// A block of an app page: a full-width row (`wide`), or one capped at a readable width, centred.
+interface Props {
+	wide?: boolean;
+	class?: string;
+}
+const { wide = false, class: extra = '' } = Astro.props;
+---
+
+<div class={`mm-block ${wide ? 'mm-block--wide' : ''} ${extra}`}>
+	<slot />
+</div>
+
+<style>
+	.mm-block {
+		max-width: 72rem;
+		margin: var(--mm-space-4) auto 0;
+	}
+	.mm-block--wide {
+		max-width: none;
+	}
+</style>

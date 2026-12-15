@@ -1,0 +1,73 @@
+---
+title: Apps
+description: Design tokens and layouts for the web apps of a project, matching its docs.
+---
+
+A project's web app (not its docs) takes the same look from the same tokens: the colours of the
+paper and the ink, the type, the spacing and the data palette of figures, as CSS custom properties.
+Starlight's docs layout (a sidebar and a narrow column) does not suit a wide map or a workspace, so
+an app has its own layouts, on the same tokens.
+
+An example page is `/app/` of this site (`example/docs/src/pages/app.astro`).
+
+## Tokens
+
+`@max-models/maxpages/styles/tokens.css` defines them, dark by default, `data-theme="light"` on
+`<html>` for the light scheme. It depends on nothing: import it in an Astro app, a Vite app or a
+plain page. The docs' `theme.css` maps Starlight's variables onto the same tokens, so docs and apps
+cannot drift apart.
+
+| Token | Use |
+|---|---|
+| `--mm-bg`, `--mm-text` | the page and its ink |
+| `--mm-accent`, `--mm-accent-low`, `--mm-accent-high`, `--mm-on-accent` | the one accent, its tint and the text on it |
+| `--mm-hairline`, `--mm-hairline-strong` | rules and borders |
+| `--mm-gray-2` … `--mm-gray-7`, `--mm-text-muted`, `--mm-bg-raised`, `--mm-bg-inset` | the neutral ramp and what it is for |
+| `--mm-danger` | an error |
+| `--mm-font`, `--mm-font-headings`, `--mm-font-mono`, `--mm-text-xs` … `--mm-text-xl` | type |
+| `--mm-space-1` … `--mm-space-7` | spacing on a 4 px grid |
+| `--mm-radius`, `--mm-focus`, `--mm-shadow`, `--mm-bar-height`, `--mm-control-height` | the shape of controls |
+| `--mm-data-1` … `--mm-data-8` | the colours of figures (Okabe and Ito) |
+
+A site overrides a token in its own stylesheet, loaded after this one. The fonts are in `fonts.css`
+(bundled with the package); a page served as plain files declares its own `@font-face` for the
+same family names.
+
+## Layouts and components
+
+In Astro:
+
+```astro
+---
+import AppLayout from '@max-models/maxpages/app/AppLayout.astro';
+import AppShell from '@max-models/maxpages/app/AppShell.astro';
+import Card from '@max-models/maxpages/app/Card.astro';
+---
+<AppLayout title="Collections" site="strava-collections" family="max-models">
+  <a slot="nav" href="/activities/">Activities</a>
+  <AppShell wide><Card title="Map">…</Card></AppShell>
+</AppLayout>
+```
+
+`AppLayout` is the whole page: tokens, fonts, the colour scheme before the first paint, the top bar
+and a full-width shell. `AppShell` is a block of it (capped at a readable width, or `wide`), `Card`
+a framed block with a title strip.
+
+Without Astro, import `styles/app.css` after the tokens and use its classes: `mm-app` (on
+`<body>`), `mm-bar`, `mm-brand`, `mm-shell`, `mm-card`, `mm-button` (`--primary`, `--quiet`),
+`mm-select`, `mm-input`, `mm-range`, `mm-toolbar`, `mm-chip`, `mm-kbd`, `mm-status`. All of them
+are built on the tokens, so the dark and light schemes and the overrides of a site apply.
+
+## Colour scheme
+
+`app/theme.js` applies, stores and cycles the scheme (light, dark, the system's), in the same
+`localStorage` key as the docs: a reader's choice carries over between a site's docs and its app.
+
+## Figures
+
+`appPlotlyTemplate(read)` from `@max-models/maxpages/lib/plotly-app-theme` makes a Plotly layout
+template from the tokens (the data palette as colorway, the page's text, hairline grids, a
+transparent background). Call it again on the `mm-theme` event when the scheme changes.
+
+On a phone no two panels sit side by side: build the grid of cards with `auto-fit` columns, as the
+example page does.
