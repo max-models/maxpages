@@ -1,7 +1,7 @@
 name: Test Vitest
 
 # Tests of the TypeScript side: defineDocs, the theme plugin, the link rebasing of the dev build
-# and the starlight-theme-init scaffold (tests/*.test.ts).
+# and the maxpages-init scaffold (tests/*.test.ts).
 
 on:
   push:

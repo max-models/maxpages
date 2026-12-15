@@ -13,7 +13,7 @@ name: Docs
 #   concurrency: { group: "docs-${{ github.ref }}", cancel-in-progress: true }
 #   jobs:
 #     docs:
-#       uses: max-models/starlight-theme/.github/workflows/docs.yml@v0
+#       uses: max-models/maxpages/.github/workflows/docs.yml@v0
 #       with:
 #         stable-branch: main
 #         smoke-paths: |
@@ -180,7 +180,7 @@ jobs:
             ref=$(jq -r .ref <<< "$build")
             if [ -n "$ref" ]; then git checkout -q "origin/$ref"; else git checkout -q "$GITHUB_SHA"; fi
             (cd "$PROJECT/docs" && npm ci --ignore-scripts --no-audit --no-fund > /dev/null)
-            if [ -n "$THEME_REF" ]; then (cd "$PROJECT/docs" && npm install --no-save --ignore-scripts --no-audit --no-fund "@max-models/starlight-theme@github:max-models/starlight-theme#$THEME_REF" > /dev/null); fi
+            if [ -n "$THEME_REF" ]; then (cd "$PROJECT/docs" && npm install --no-save --ignore-scripts --no-audit --no-fund "@max-models/maxpages@github:max-models/maxpages#$THEME_REF" > /dev/null); fi
             if slugs=$(cd "$PROJECT/docs" && DOCS_PYTHON=python3 npx starlight-notebooks list); then
               matrix=$(jq -c --argjson slugs "$slugs" --argjson build "$build" \
                 '. + [$slugs[] | {build: $build.name, ref: $build.ref, slug: .}]' <<< "$matrix")
@@ -250,7 +250,7 @@ jobs:
           THEME_REF: ${{ inputs.theme-ref }}
         run: |
           npm ci
-          if [ -n "$THEME_REF" ]; then npm install --no-save --ignore-scripts --no-audit --no-fund "@max-models/starlight-theme@github:max-models/starlight-theme#$THEME_REF"; fi
+          if [ -n "$THEME_REF" ]; then npm install --no-save --ignore-scripts --no-audit --no-fund "@max-models/maxpages@github:max-models/maxpages#$THEME_REF"; fi
 
       # The executed copy of an earlier run, reused when nothing it may depend on changed: the
       # notebooks, the Python sources and the locked dependencies. The tool still reruns the
@@ -346,7 +346,7 @@ jobs:
           THEME_REF: ${{ inputs.theme-ref }}
         run: |
           npm ci
-          if [ -n "$THEME_REF" ]; then npm install --no-save --ignore-scripts --no-audit --no-fund "@max-models/starlight-theme@github:max-models/starlight-theme#$THEME_REF"; fi
+          if [ -n "$THEME_REF" ]; then npm install --no-save --ignore-scripts --no-audit --no-fund "@max-models/maxpages@github:max-models/maxpages#$THEME_REF"; fi
 
       - uses: actions/download-artifact@v8
         if: inputs.notebooks && env.PARALLEL == 'true' && needs.notebook.result == 'success'
@@ -384,7 +384,7 @@ jobs:
         if: inputs.pyodide
         working-directory: ${{ inputs.project-dir }}/docs
         run: |
-          if node -e "import('@max-models/starlight-theme/lib/pyodide.mjs').catch(() => process.exit(1))"; then
+          if node -e "import('@max-models/maxpages/lib/pyodide.mjs').catch(() => process.exit(1))"; then
             npx --no-install starlight-pyodide wheels
           else
             echo "the theme of this build has no starlight-pyodide: no wheels"

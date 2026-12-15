@@ -178,7 +178,7 @@ def test_convert_executed_notebook(project, monkeypatch):
     assert 'description: "A description that is long enough to be used."' in page
     assert "  order: 7" in page
     assert (
-        "import NotebookHeader from '@max-models/starlight-theme/components/NotebookHeader.astro';"
+        "import NotebookHeader from '@max-models/maxpages/components/NotebookHeader.astro';"
         in page
     )
     assert "import NotebookImage from" in page and "import RawHtml from" in page
@@ -238,7 +238,7 @@ def test_pyvista_scene(project, monkeypatch):
     content = project / "docs" / "src" / "content" / "docs" / "guides"
     page = (content / "scenes.mdx").read_text()
     assert (
-        "import PyVistaScene from '@max-models/starlight-theme/components/PyVistaScene.astro';"
+        "import PyVistaScene from '@max-models/maxpages/components/PyVistaScene.astro';"
         in page
     )
     assert (
@@ -303,7 +303,7 @@ def test_plotly_figure(project, monkeypatch):
         project / "docs" / "src" / "content" / "docs" / "guides" / "figures.mdx"
     ).read_text()
     assert (
-        "import PlotlyFigure from '@max-models/starlight-theme/components/PlotlyFigure.astro';"
+        "import PlotlyFigure from '@max-models/maxpages/components/PlotlyFigure.astro';"
         in page
     )
     assert '<PlotlyFigure src="/guides/figures/1.plotly.json" />' in page

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// `starlight-theme-init [options]`: set up the docs of a project with this theme, in the project root
+// `maxpages-init [options]`: set up the docs of a project with this theme, in the project root
 // (or its docs/). Writes docs/ (package.json, astro.config.mjs, the first pages, ...), the docs
 // workflow and a Renovate config, from what it finds in the project; files that exist are left
 // alone. Without installing anything first:
 //
-//     npx --package github:max-models/starlight-theme#v0 starlight-theme-init
+//     npx --package github:max-models/maxpages#v0 maxpages-init
 //
 // --migrate moves a project from the old copied setup: removes the files the theme replaces and
 // updates the existing docs/package.json. Then `cd docs && npm install`.
@@ -20,7 +20,7 @@ import {
 	themeVersions,
 } from './scaffold.mjs';
 
-const usage = `Usage: starlight-theme-init [options]   (in the project root)
+const usage = `Usage: maxpages-init [options]   (in the project root)
 
   --repo <name>          repository name (default: from the git remote)
   --owner <name>         GitHub user or organisation (default: from the git remote)
@@ -90,7 +90,7 @@ for (const [path, content] of Object.entries(scaffold(project, versions))) {
 		write(path, `${JSON.stringify(migratePackageJson(existing, project, versions), null, 2)}\n`);
 		log(`updated ${path}`);
 	} else if (path === 'renovate.json' && ['.github/renovate.json', 'renovate.json5', '.renovaterc.json'].some((other) => existsSync(join(root, other)))) {
-		log(`kept the existing Renovate config; extend github>max-models/starlight-theme:renovate-preset there`);
+		log(`kept the existing Renovate config; extend github>max-models/maxpages:renovate-preset there`);
 	} else if (exists && !options.force) {
 		log(`kept ${path} (exists; --force overwrites it)`);
 	} else {

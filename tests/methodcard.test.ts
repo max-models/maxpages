@@ -208,7 +208,7 @@ describe('helpers', () => {
 			injectRoute: (route: Any) => routes.push(route),
 			updateConfig: (update: Any) => (vite = update.vite.plugins[0]),
 		});
-		expect(routes).toEqual([{ pattern: '/numerics', entrypoint: '@max-models/starlight-theme/routes/numerics.astro', prerender: true }]);
+		expect(routes).toEqual([{ pattern: '/numerics', entrypoint: '@max-models/maxpages/routes/numerics.astro', prerender: true }]);
 		const id = vite.resolveId(VIRTUAL_MODULE);
 		expect(JSON.parse(vite.load(id).replace(/^export default |;$/g, ''))).toEqual(config);
 		expect(vite.resolveId('other')).toBeUndefined();
@@ -225,7 +225,7 @@ describe('defineDocs({ methodcard })', () => {
 			sidebar: starlight.sidebar as Any[],
 			pydocs: starlight.plugins.find((plugin: Any) => plugin.name === 'pydocs')?.options.packages[0],
 			runner: starlight.plugins.find((plugin: Any) => plugin.name === 'pydocs')?.options.runner,
-			integration: config.integrations.find((integration: Any) => integration.name === '@max-models/starlight-theme/methodcard'),
+			integration: config.integrations.find((integration: Any) => integration.name === '@max-models/maxpages/methodcard'),
 		};
 	}
 

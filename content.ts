@@ -1,5 +1,5 @@
 // The content collections of a Starlight site. In the site: src/content.config.ts with
-//     export { collections } from '@max-models/starlight-theme/content';
+//     export { collections } from '@max-models/maxpages/content';
 // Starlight's frontmatter, plus, for a page with a hero (see components/Hero.astro):
 // `heroBackground`, the header picture (an image, `{ dark, light }` images, or `false` for none), and
 // `heroInstall`, a command to copy below the buttons (e.g. "pip install simgeometry").

@@ -1,7 +1,7 @@
 // The whole Astro config of a max-models docs site, from the few things that differ between them.
 //
 //     // docs/astro.config.mjs
-//     import { defineDocs } from '@max-models/starlight-theme';
+//     import { defineDocs } from '@max-models/maxpages';
 //     export default defineDocs({ repo: 'simgeometry', title: ..., description: ..., nav: [...], sidebar: [...] });
 //
 // The site is served at https://<owner>.github.io/<repo>/, with math, the theme, the API reference
