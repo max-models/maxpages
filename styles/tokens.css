@@ -1,0 +1,127 @@
+/*
+ * The design tokens of the max-models sites and apps: colours (dark and light), type, spacing,
+ * radius, focus and the data palette of figures, as CSS custom properties. Nothing here depends on
+ * Starlight or on a framework: the docs map Starlight's variables onto them (theme.css), the app
+ * layouts (app.css) and any page, Astro or plain HTML, can import this file alone.
+ *
+ *   dark by default; `data-theme="light"` on <html> switches; without a data-theme a reader's
+ *   system setting decides (prefers-color-scheme).
+ *
+ * A site overrides a token in its own stylesheet, loaded after this one. The fonts come from
+ * fonts.css (bundled with the package) or from the app's own @font-face.
+ */
+
+:root {
+	/* colour: paper and ink, one muted teal accent; dark */
+	--mm-bg: #07131d;
+	--mm-bg-inline: #0b1a25;
+	--mm-text: #eeeadd;
+	--mm-accent: #7cc4b9;
+	--mm-accent-low: #16302e;
+	--mm-accent-high: #cde6e1;
+	--mm-on-accent: #07131d;
+	--mm-hairline: rgba(238, 234, 221, 0.14);
+	--mm-hairline-strong: rgba(238, 234, 221, 0.2);
+	--mm-hairline-shade: #07131d;
+	--mm-danger: #f28b82;
+
+	/* the neutral ramp, from the text (2) to the panels (7) */
+	--mm-gray-2: #a9b7bb;
+	--mm-gray-3: #8a9a9e;
+	--mm-gray-4: #6b7c80;
+	--mm-gray-5: #24363f;
+	--mm-gray-6: #10222d;
+	--mm-gray-7: #0d1c27;
+	--mm-black: #0a1823;
+
+	/* what the ramp is for: quiet text, a raised panel, a recessed one */
+	--mm-text-muted: var(--mm-gray-2);
+	--mm-text-faint: var(--mm-gray-3);
+	--mm-bg-raised: var(--mm-gray-6);
+	--mm-bg-inset: var(--mm-gray-7);
+
+	/* code on a sheet a step lighter than the page, its output a step darker */
+	--mm-code-bg: #0b1a25;
+	--mm-output-bg: #0e1f2a;
+
+	/* type: one family bundled with the package, Source Sans for the text, Source Serif for the
+	   headings, Source Code Pro for code */
+	--mm-font: 'Source Sans 3 Variable', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+	--mm-font-mono: 'Source Code Pro Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	--mm-font-headings: 'Source Serif 4 Variable', 'Iowan Old Style', Charter, Georgia, serif;
+
+	/* the type scale (rem) */
+	--mm-text-xs: 0.75rem;
+	--mm-text-sm: 0.8125rem;
+	--mm-text-base: 0.9375rem;
+	--mm-text-lg: 1.125rem;
+	--mm-text-xl: 1.5rem;
+
+	/* spacing, on a 4 px grid */
+	--mm-space-1: 0.25rem;
+	--mm-space-2: 0.5rem;
+	--mm-space-3: 0.75rem;
+	--mm-space-4: 1rem;
+	--mm-space-5: 1.5rem;
+	--mm-space-6: 2rem;
+	--mm-space-7: 3rem;
+
+	/* one radius, one focus ring, one shadow, one timing for everything the package adds */
+	--mm-radius: 0.25rem;
+	--mm-focus: 2px solid var(--mm-accent);
+	--mm-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+	--mm-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+	/* the height of an app's top bar and of a control in it */
+	--mm-bar-height: 3rem;
+	--mm-control-height: 2rem;
+
+	/* the data palette of figures, after Okabe and Ito: colour-blind safe, lighter in dark mode */
+	--mm-data-1: #4fa8e0;
+	--mm-data-2: #f0b030;
+	--mm-data-3: #2fc79a;
+	--mm-data-4: #f07a3a;
+	--mm-data-5: #e08fc0;
+	--mm-data-6: #8fd0f5;
+	--mm-data-7: #e8dc4a;
+	--mm-data-8: #a8b0b6;
+
+	color-scheme: dark;
+}
+
+/* light: the paper */
+:root[data-theme='light'] {
+	--mm-bg: #f5f2e8;
+	--mm-bg-inline: #e8e5dc;
+	--mm-text: #10222d;
+	--mm-accent: #077773;
+	--mm-accent-low: #d9efee;
+	--mm-accent-high: #05504d;
+	--mm-on-accent: #f5f2e8;
+	--mm-hairline: rgba(16, 34, 45, 0.12);
+	--mm-hairline-strong: rgba(16, 34, 45, 0.2);
+	--mm-hairline-shade: #e8e5dc;
+	--mm-danger: #b3261e;
+
+	--mm-gray-2: #52646b;
+	--mm-gray-3: #5f6f74;
+	--mm-gray-4: #8b9aa0;
+	--mm-gray-5: #d3cfc3;
+	--mm-gray-6: #e8e5dc;
+	--mm-gray-7: #efece3;
+	--mm-black: #fbf9f3;
+
+	--mm-code-bg: #fdfcf8;
+	--mm-output-bg: #efebe0;
+	--mm-shadow: 0 8px 24px rgba(16, 34, 45, 0.14);
+
+	--mm-data-1: #0072b2;
+	--mm-data-2: #c98a00;
+	--mm-data-3: #009e73;
+	--mm-data-4: #d55e00;
+	--mm-data-5: #b55d92;
+	--mm-data-6: #3d9fd6;
+	--mm-data-7: #a69500;
+	--mm-data-8: #5f6b73;
+
+	color-scheme: light;
+}

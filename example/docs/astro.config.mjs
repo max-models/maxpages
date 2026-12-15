@@ -37,6 +37,7 @@ export default defineDocs({
 				{ label: 'Writing gallery examples', slug: 'development/gallery' },
 				{ label: 'Method cards', slug: 'development/method-cards' },
 				{ label: 'Live demos', slug: 'development/live-demos' },
+				{ label: 'Apps', slug: 'development/app' },
 				{ label: 'Style guide', slug: 'development/styleguide' },
 				{ label: 'Troubleshooting', slug: 'development/troubleshooting' },
 			],

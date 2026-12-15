@@ -1,0 +1,289 @@
+/*
+ * Components for the pages of an app (the docs have Starlight): a top bar, a full-width shell, a
+ * card, buttons, a select, a slider, a toolbar, a status line. Plain CSS on the tokens
+ * (tokens.css, imported first): the Astro layouts of `@max-models/maxpages/app/*` use it, and so
+ * can a page of plain HTML, as the picnic GUI. Every class starts with `mm-`; none of them styles
+ * a bare element except `.mm-app` and what sits inside it.
+ */
+
+.mm-app {
+	margin: 0;
+	background: var(--mm-bg);
+	color: var(--mm-text);
+	font-family: var(--mm-font);
+	font-size: var(--mm-text-base);
+	line-height: 1.5;
+	-webkit-font-smoothing: antialiased;
+}
+.mm-app :is(h1, h2, h3) {
+	font-family: var(--mm-font-headings);
+	font-weight: 600;
+	letter-spacing: 0;
+	line-height: 1.25;
+	margin: 0;
+}
+.mm-app a {
+	color: var(--mm-accent);
+}
+.mm-app :focus-visible {
+	outline: var(--mm-focus);
+	outline-offset: 2px;
+}
+.mm-muted {
+	color: var(--mm-text-muted);
+}
+.mm-visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+/* the top bar: sticky, one row, a hairline under it */
+.mm-bar {
+	position: sticky;
+	top: 0;
+	z-index: 30;
+	display: flex;
+	align-items: center;
+	gap: var(--mm-space-3);
+	min-height: var(--mm-bar-height);
+	padding: 0 var(--mm-space-5);
+	background: var(--mm-bg);
+	border-bottom: 1px solid var(--mm-hairline);
+}
+.mm-bar .mm-spacer {
+	flex: 1;
+}
+.mm-brand {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.6rem;
+	font-weight: 700;
+	color: var(--mm-text);
+	text-decoration: none;
+	white-space: nowrap;
+}
+.mm-brand svg {
+	width: 1.75rem;
+	height: 1.75rem;
+	fill: none;
+	stroke: var(--mm-accent);
+	stroke-width: 2.4;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.mm-brand .mm-family {
+	font-weight: 400;
+	color: var(--mm-text-muted);
+}
+
+/* the page: the whole width, with room at the sides; a card or a figure decides its own width */
+.mm-shell {
+	box-sizing: border-box;
+	width: 100%;
+	padding: var(--mm-space-4) var(--mm-space-5) var(--mm-space-6);
+}
+@media (max-width: 40rem) {
+	.mm-bar,
+	.mm-shell {
+		padding-inline: var(--mm-space-3);
+	}
+}
+
+/* a card: one block of content with a hairline round it and an optional title strip */
+.mm-card {
+	background: var(--mm-bg);
+	border: 1px solid var(--mm-hairline-strong);
+	border-radius: var(--mm-radius);
+	padding: var(--mm-space-4);
+	min-width: 0;
+}
+.mm-card > .mm-card-title {
+	margin: calc(-1 * var(--mm-space-4)) calc(-1 * var(--mm-space-4)) var(--mm-space-3);
+	padding: var(--mm-space-2) var(--mm-space-4);
+	background: var(--mm-bg-raised);
+	border-bottom: 1px solid var(--mm-hairline);
+	border-radius: var(--mm-radius) var(--mm-radius) 0 0;
+	font-family: var(--mm-font);
+	font-size: var(--mm-text-xs);
+	font-weight: 600;
+}
+
+/* buttons, selects and fields: one height, one border, one radius */
+.mm-button,
+.mm-select,
+.mm-input {
+	box-sizing: border-box;
+	height: var(--mm-control-height);
+	padding: 0 var(--mm-space-3);
+	font: inherit;
+	font-size: var(--mm-text-sm);
+	color: var(--mm-text);
+	background: var(--mm-bg);
+	border: 1px solid var(--mm-hairline-strong);
+	border-radius: var(--mm-radius);
+}
+.mm-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--mm-space-2);
+	cursor: pointer;
+	white-space: nowrap;
+	transition: background 120ms var(--mm-ease), border-color 120ms var(--mm-ease);
+}
+.mm-button:hover {
+	background: var(--mm-bg-raised);
+	border-color: var(--mm-gray-4);
+}
+.mm-button[aria-pressed='true'] {
+	background: var(--mm-accent-low);
+	border-color: transparent;
+	color: var(--mm-accent);
+}
+.mm-button--primary {
+	background: var(--mm-accent);
+	border-color: var(--mm-accent);
+	color: var(--mm-on-accent);
+}
+.mm-button--primary:hover {
+	background: var(--mm-accent);
+	filter: brightness(1.08);
+}
+.mm-button--quiet {
+	border-color: transparent;
+	background: none;
+}
+.mm-button svg {
+	width: 1rem;
+	height: 1rem;
+	flex: none;
+}
+.mm-select {
+	-webkit-appearance: none;
+	appearance: none;
+	padding-right: 1.75rem;
+	cursor: pointer;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%237b8794' stroke-width='1.4'/%3E%3C/svg%3E");
+	background-repeat: no-repeat;
+	background-position: right 0.6rem center;
+	background-size: 0.6rem;
+}
+.mm-select:hover {
+	border-color: var(--mm-gray-4);
+}
+
+/* a slider: the track filled with the accent up to the thumb (set --fill: 40% from script) */
+.mm-range {
+	-webkit-appearance: none;
+	appearance: none;
+	width: 100%;
+	height: 1rem;
+	margin: 0;
+	background: none;
+	cursor: pointer;
+}
+.mm-range::-webkit-slider-runnable-track {
+	height: 4px;
+	border-radius: 2px;
+	background: linear-gradient(to right, var(--mm-accent) var(--fill, 0%), var(--mm-gray-5) var(--fill, 0%));
+}
+.mm-range::-webkit-slider-thumb {
+	-webkit-appearance: none;
+	width: 0.875rem;
+	height: 0.875rem;
+	margin-top: -5px;
+	border-radius: 50%;
+	background: var(--mm-bg);
+	border: 3px solid var(--mm-accent);
+}
+.mm-range::-moz-range-track {
+	height: 4px;
+	border-radius: 2px;
+	background: var(--mm-gray-5);
+}
+.mm-range::-moz-range-progress {
+	height: 4px;
+	border-radius: 2px;
+	background: var(--mm-accent);
+}
+.mm-range::-moz-range-thumb {
+	width: 0.5rem;
+	height: 0.5rem;
+	border-radius: 50%;
+	background: var(--mm-bg);
+	border: 3px solid var(--mm-accent);
+}
+
+/* a row of actions in one hairline frame, with separators */
+.mm-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 2px;
+	padding: 2px var(--mm-space-1);
+	border: 1px solid var(--mm-hairline-strong);
+	border-radius: var(--mm-radius);
+	background: var(--mm-bg);
+}
+.mm-toolbar .mm-button {
+	border-color: transparent;
+	background: none;
+}
+.mm-toolbar .mm-button:hover {
+	background: var(--mm-bg-raised);
+}
+.mm-toolbar .mm-button[aria-pressed='true'] {
+	background: var(--mm-accent-low);
+}
+.mm-toolbar .mm-sep {
+	align-self: stretch;
+	width: 1px;
+	margin: 6px var(--mm-space-1);
+	background: var(--mm-hairline-strong);
+}
+
+/* a small label-like control: a choice, an experiment to try */
+.mm-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--mm-space-2);
+	padding: var(--mm-space-1) var(--mm-space-2) var(--mm-space-1) var(--mm-space-3);
+	border: 1px solid var(--mm-hairline-strong);
+	border-radius: var(--mm-radius);
+	font-size: var(--mm-text-xs);
+	line-height: 1.4;
+}
+.mm-chip .mm-button {
+	height: 1.5rem;
+	font-size: var(--mm-text-xs);
+	color: var(--mm-accent);
+	background: var(--mm-accent-low);
+	border-color: transparent;
+}
+
+.mm-kbd {
+	font: inherit;
+	font-size: 0.6875rem;
+	padding: 0 0.3rem;
+	background: var(--mm-bg-raised);
+	border: 1px solid var(--mm-hairline-strong);
+	border-bottom-width: 2px;
+	border-radius: 4px;
+}
+
+/* the status line: what the app reports, small, numbers aligned */
+.mm-status {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--mm-space-1) var(--mm-space-5);
+	color: var(--mm-text-muted);
+	font-size: var(--mm-text-xs);
+	font-variant-numeric: tabular-nums;
+}
+.mm-status .mm-error {
+	color: var(--mm-danger);
+}

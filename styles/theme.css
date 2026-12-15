@@ -1,107 +1,47 @@
 /*
- * Palette: a warm paper/ink swap with a muted teal accent, shared by the max-models sites, and a
- * serif for the headings, as in a printed paper. A site can override any of these variables in its
+ * The look of the docs: Starlight's variables mapped onto the design tokens (tokens.css, shared with
+ * the apps), and the measure of running text. A site can override any of these variables in its
  * own customCss, which loads after this file.
  */
 
-@import '@fontsource-variable/source-serif-4/opsz.css';
-@import '@fontsource-variable/source-sans-3/wght.css';
-@import '@fontsource-variable/source-sans-3/wght-italic.css';
-@import '@fontsource-variable/source-code-pro/wght.css';
+@import './tokens.css';
+@import './fonts.css';
 
-:root {
-	/* dark mode */
-	--sl-color-accent-low: #16302e;
-	--sl-color-accent: #7cc4b9;
-	--sl-color-accent-high: #cde6e1;
-	--sl-color-white: #eeeadd;
-	--sl-color-text: #eeeadd;
-	--sl-color-text-accent: #7cc4b9;
-	--sl-color-text-invert: #07131d;
-	--sl-color-bg: #07131d;
-	--sl-color-bg-nav: #07131d;
-	--sl-color-bg-sidebar: #07131d;
-	--sl-color-bg-inline-code: #0b1a25;
-	--sl-color-bg-accent: #7cc4b9;
-	--sl-color-hairline-light: rgba(238, 234, 221, 0.2);
-	--sl-color-hairline: rgba(238, 234, 221, 0.14);
-	--sl-color-hairline-shade: #07131d;
-	--sl-color-gray-2: #a9b7bb;
-	--sl-color-gray-3: #8a9a9e;
-	--sl-color-gray-4: #6b7c80;
-	/* borders, cards and hover backgrounds, in the ink of the palette rather than Starlight's grey */
-	--sl-color-gray-5: #24363f;
-	--sl-color-gray-6: #10222d;
-	--sl-color-gray-7: #0d1c27;
-	--sl-color-black: #0a1823;
-
-	/* one type family, bundled with the theme so every reader sees the same: Source Sans for the
-	   text, Source Serif for the headings, Source Code Pro for code */
-	--sl-font: 'Source Sans 3 Variable', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-	--sl-font-mono: 'Source Code Pro Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-	--mm-font-headings: 'Source Serif 4 Variable', 'Iowan Old Style', Charter, Georgia, serif;
+/* both selectors: Starlight sets its own light values on :root[data-theme='light'] */
+:root,
+:root[data-theme='light'] {
+	--sl-color-accent-low: var(--mm-accent-low);
+	--sl-color-accent: var(--mm-accent);
+	--sl-color-accent-high: var(--mm-accent-high);
+	--sl-color-white: var(--mm-text);
+	--sl-color-text: var(--mm-text);
+	--sl-color-text-accent: var(--mm-accent);
+	--sl-color-text-invert: var(--mm-bg);
+	--sl-color-bg: var(--mm-bg);
+	--sl-color-bg-nav: var(--mm-bg);
+	--sl-color-bg-sidebar: var(--mm-bg);
+	--sl-color-bg-inline-code: var(--mm-bg-inline);
+	--sl-color-bg-accent: var(--mm-accent);
+	--sl-color-hairline-light: var(--mm-hairline-strong);
+	--sl-color-hairline: var(--mm-hairline);
+	--sl-color-hairline-shade: var(--mm-hairline-shade);
+	--sl-color-gray-2: var(--mm-gray-2);
+	--sl-color-gray-3: var(--mm-gray-3);
+	--sl-color-gray-4: var(--mm-gray-4);
+	--sl-color-gray-5: var(--mm-gray-5);
+	--sl-color-gray-6: var(--mm-gray-6);
+	--sl-color-gray-7: var(--mm-gray-7);
+	--sl-color-black: var(--mm-black);
+	--sl-font: var(--mm-font);
+	--sl-font-mono: var(--mm-font-mono);
 
 	/* the measure of running text, as in a book: paragraphs, lists and headings stop here, code,
 	   figures, tables and formulas take the whole column. 70ch is about 68 characters of Source
-	   Sans at 16px; the old 72ch was narrower than this, the 46rem of 0.17 was ~86 characters. */
+	   Sans at 16px */
 	--mm-measure: 70ch;
 	/* the widest the text, code and figures run: a book page on a wide monitor, not the whole
 	   space between the sidebar and "On this page" */
 	--mm-content-max: 56rem;
-	/* code on a sheet a step lighter than the page, its output a step darker */
-	--mm-code-bg: #0b1a25;
-	--mm-output-bg: #0e1f2a;
-	/* one radius and one focus ring for everything the theme adds */
-	--mm-radius: 0.25rem;
-	--mm-focus: 2px solid var(--sl-color-text-accent);
-
-	/* the data palette of figures (PlotlyFigure), after Okabe and Ito: colour-blind safe, in the
-	   order of their palette, lighter in dark mode */
-	--mm-data-1: #4fa8e0;
-	--mm-data-2: #f0b030;
-	--mm-data-3: #2fc79a;
-	--mm-data-4: #f07a3a;
-	--mm-data-5: #e08fc0;
-	--mm-data-6: #8fd0f5;
-	--mm-data-7: #e8dc4a;
-	--mm-data-8: #a8b0b6;
-}
-
-:root[data-theme='light'] {
-	--sl-color-accent-low: #d9efee;
-	--sl-color-accent: #077773;
-	--sl-color-accent-high: #05504d;
-	--sl-color-white: #10222d;
-	--sl-color-text: #10222d;
-	--sl-color-text-accent: #077773;
-	--sl-color-text-invert: #f5f2e8;
-	--sl-color-bg: #f5f2e8;
-	--sl-color-bg-nav: #f5f2e8;
-	--sl-color-bg-sidebar: #f5f2e8;
-	--sl-color-bg-inline-code: #e8e5dc;
-	--sl-color-bg-accent: #077773;
-	--sl-color-hairline-light: rgba(16, 34, 45, 0.2);
-	--sl-color-hairline: rgba(16, 34, 45, 0.12);
-	--sl-color-hairline-shade: #e8e5dc;
-	--sl-color-gray-2: #52646b;
-	--sl-color-gray-3: #5f6f74;
-	--sl-color-gray-4: #8b9aa0;
-	--sl-color-gray-5: #d3cfc3;
-	--sl-color-gray-6: #e8e5dc;
-	--sl-color-gray-7: #efece3;
-	--sl-color-black: #fbf9f3;
-
-	--mm-code-bg: #fdfcf8;
-	--mm-output-bg: #efebe0;
-
-	--mm-data-1: #0072b2;
-	--mm-data-2: #c98a00;
-	--mm-data-3: #009e73;
-	--mm-data-4: #d55e00;
-	--mm-data-5: #b55d92;
-	--mm-data-6: #3d9fd6;
-	--mm-data-7: #a69500;
-	--mm-data-8: #5f6b73;
 }
 
 /* API reference: a hidden Markdown heading above an <Autodoc> block feeds "On this page". */
