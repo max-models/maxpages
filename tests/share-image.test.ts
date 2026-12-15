@@ -3,7 +3,7 @@ import { shareImageSvg, titleLines, wrap } from '../lib/share-image.ts';
 
 describe('share image', () => {
 	it('keeps a short title on one line', () => {
-		expect(titleLines('starlight-theme')).toEqual({ size: 96, lines: ['starlight-theme'] });
+		expect(titleLines('maxpages')).toEqual({ size: 96, lines: ['maxpages'] });
 	});
 
 	it('wraps a long repository name into two lines', () => {

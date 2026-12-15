@@ -5,14 +5,14 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 const pages = [
-	{ name: 'home', path: '/starlight-theme/' },
-	{ name: 'installation', path: '/starlight-theme/getting-started/installation/' },
-	{ name: 'gallery', path: '/starlight-theme/examples/' },
-	{ name: 'gallery page', path: '/starlight-theme/examples/sine-waves/' },
-	{ name: 'API page', path: '/starlight-theme/api/example_pkg/schemes/' },
-	{ name: 'numerics', path: '/starlight-theme/numerics/' },
-	{ name: 'style guide', path: '/starlight-theme/development/styleguide/' },
-	{ name: 'not-found', path: '/starlight-theme/no-such-page/' },
+	{ name: 'home', path: '/maxpages/' },
+	{ name: 'installation', path: '/maxpages/getting-started/installation/' },
+	{ name: 'gallery', path: '/maxpages/examples/' },
+	{ name: 'gallery page', path: '/maxpages/examples/sine-waves/' },
+	{ name: 'API page', path: '/maxpages/api/example_pkg/schemes/' },
+	{ name: 'numerics', path: '/maxpages/numerics/' },
+	{ name: 'style guide', path: '/maxpages/development/styleguide/' },
+	{ name: 'not-found', path: '/maxpages/no-such-page/' },
 ];
 
 // the executed notebook is a long page, and axe walks every element

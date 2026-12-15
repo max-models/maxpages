@@ -1,4 +1,4 @@
-// What `starlight-theme-init` writes into a project: the docs/ site, its workflow and a Renovate
+// What `maxpages-init` writes into a project: the docs/ site, its workflow and a Renovate
 // config, from what it finds in the project (repository, pyproject.toml, package, tutorials/,
 // examples/). Pure functions of that, so the tests can check them; bin/init.mjs does the writing.
 import { execFileSync } from 'node:child_process';
@@ -29,7 +29,7 @@ export const REPLACED_DEPENDENCIES = [
 	'@mdx-js/mdx',
 ];
 
-const THEME = '@max-models/starlight-theme';
+const THEME = '@max-models/maxpages';
 
 function git(root, ...args) {
 	try {
@@ -94,7 +94,7 @@ export function themeVersions(themePackage) {
 	// the major tag (v0 for 0.x), which every release of that major moves forward
 	const major = `v${themePackage.version.split('.')[0]}`;
 	return {
-		theme: `github:max-models/starlight-theme#${major}`,
+		theme: `github:max-models/maxpages#${major}`,
 		tag: major,
 		starlight: themePackage.devDependencies['@astrojs/starlight'],
 		astro: themePackage.devDependencies.astro,
@@ -187,9 +187,9 @@ export function astroConfig(project) {
 		`\tsidebar: [\n${sidebar.map((item) => `\t\t${item},`).join('\n')}\n\t],`,
 	].filter(Boolean);
 	return `// @ts-check
-// The shared max-models docs setup (@max-models/starlight-theme): served at
+// The shared max-models docs setup (@max-models/maxpages): served at
 // https://${project.owner}.github.io/${project.repo}/, with math${project.pythonPackage ? ', the API reference' : ''} and a link check.
-import { defineDocs } from '@max-models/starlight-theme';
+import { defineDocs } from '@max-models/maxpages';
 
 export default defineDocs({
 ${lines.join('\n')}
@@ -272,7 +272,7 @@ export function workflow(project, versions) {
 	return `name: Docs
 
 # The Astro + Starlight site in docs/, built on every push and pull request with the shared workflow
-# of max-models/starlight-theme; deployed to GitHub Pages from devel.
+# of max-models/maxpages; deployed to GitHub Pages from devel.
 
 on:
   push:
@@ -292,7 +292,7 @@ concurrency:
 
 jobs:
   docs:
-    uses: max-models/starlight-theme/.github/workflows/docs.yml@${versions.tag}
+    uses: max-models/maxpages/.github/workflows/docs.yml@${versions.tag}
     with:
 ${inputs.map((input) => `      ${input}`).join('\n')}
 `;
@@ -302,7 +302,7 @@ export function renovateConfig() {
 	return `${JSON.stringify(
 		{
 			$schema: 'https://docs.renovatebot.com/renovate-schema.json',
-			extends: ['config:recommended', 'github>max-models/starlight-theme:renovate-preset'],
+			extends: ['config:recommended', 'github>max-models/maxpages:renovate-preset'],
 			baseBranchPatterns: ['devel'],
 		},
 		null,

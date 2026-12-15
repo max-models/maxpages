@@ -56,7 +56,7 @@ export interface MethodCardData {
 	lineno: number | null;
 }
 
-/** What `virtual:starlight-theme/methodcards` exports. */
+/** What `virtual:maxpages/methodcards` exports. */
 export interface MethodcardConfig {
 	title: string;
 	package: string;
@@ -77,7 +77,7 @@ export interface MethodcardConfig {
 
 /** The layout version of `methodcard export` this theme reads. */
 export const SCHEMA = 1;
-export const VIRTUAL_MODULE = 'virtual:starlight-theme/methodcards';
+export const VIRTUAL_MODULE = 'virtual:maxpages/methodcards';
 const RESOLVED = `\0${VIRTUAL_MODULE}`;
 
 const venvPython = process.platform === 'win32' ? join('.venv', 'Scripts', 'python.exe') : join('.venv', 'bin', 'python');
@@ -228,14 +228,14 @@ export function linksNumerics(items: unknown): boolean {
 /** The Astro integration: the virtual module with the cards and the catalogue route. */
 export function methodcardIntegration(config: MethodcardConfig): AstroIntegration {
 	return {
-		name: '@max-models/starlight-theme/methodcard',
+		name: '@max-models/maxpages/methodcard',
 		hooks: {
 			'astro:config:setup'({ injectRoute, updateConfig }) {
 				updateConfig({
 					vite: {
 						plugins: [
 							{
-								name: 'starlight-theme-methodcards',
+								name: 'maxpages-methodcards',
 								resolveId: (id: string) => (id === VIRTUAL_MODULE ? RESOLVED : undefined),
 								load: (id: string) => (id === RESOLVED ? `export default ${JSON.stringify(config)};` : undefined),
 							},
@@ -243,12 +243,12 @@ export function methodcardIntegration(config: MethodcardConfig): AstroIntegratio
 					},
 				});
 				if (config.index) {
-					injectRoute({ pattern: '/numerics', entrypoint: '@max-models/starlight-theme/routes/numerics.astro', prerender: true });
+					injectRoute({ pattern: '/numerics', entrypoint: '@max-models/maxpages/routes/numerics.astro', prerender: true });
 				}
 				if (config.pages) {
 					injectRoute({
 						pattern: '/numerics/[module]',
-						entrypoint: '@max-models/starlight-theme/routes/numerics-module.astro',
+						entrypoint: '@max-models/maxpages/routes/numerics-module.astro',
 						prerender: true,
 					});
 				}

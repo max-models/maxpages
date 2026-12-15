@@ -68,7 +68,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-PACKAGE = "@max-models/starlight-theme"
+PACKAGE = "@max-models/maxpages"
 MPI_KERNEL = Path(__file__).resolve().with_name("mpi_kernel.py")
 
 

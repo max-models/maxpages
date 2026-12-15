@@ -1,8 +1,8 @@
 name: Docs
 
 # The example site in example/, built with the reusable docs.yml exactly as the projects use it,
-# on every push and pull request; deployed to https://max-models.github.io/starlight-theme/ from
-# main (the latest release) and to .../starlight-theme/dev/ from devel. (docs.yml itself keeps its
+# on every push and pull request; deployed to https://max-models.github.io/maxpages/ from
+# main (the latest release) and to .../maxpages/dev/ from devel. (docs.yml itself keeps its
 # name: projects call it by that path.)
 
 on:

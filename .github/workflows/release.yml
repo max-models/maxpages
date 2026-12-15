@@ -82,7 +82,7 @@ jobs:
             for repo in $(gh repo list "$owner" --no-archived --limit 200 --json name --jq '.[].name'); do
               [ "$owner/$repo" = "$GITHUB_REPOSITORY" ] && continue
               workflow=$(gh api "repos/$owner/$repo/contents/.github/workflows/docs.yml?ref=devel" --jq .content 2>/dev/null | base64 -d 2>/dev/null) || continue
-              grep -q "starlight-theme/.github/workflows/docs.yml@$MAJOR\b" <<< "$workflow" || continue
+              grep -q "maxpages/.github/workflows/docs.yml@$MAJOR\b" <<< "$workflow" || continue
               gh workflow run docs.yml -R "$owner/$repo" --ref devel \
                 && echo "rebuilding $owner/$repo" \
                 || echo "::warning::could not rerun the docs of $owner/$repo"

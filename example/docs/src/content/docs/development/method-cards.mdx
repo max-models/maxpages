@@ -3,7 +3,7 @@ title: Method cards
 description: Show the equations of a package's numerical methods, declared once on the code.
 ---
 
-import MethodCard from '@max-models/starlight-theme/components/MethodCard.astro';
+import MethodCard from '@max-models/maxpages/components/MethodCard.astro';
 
 A numerical method declares its math (equations, order of accuracy, assumptions, references)
 on the code that implements it, with [methodcard](https://github.com/max-models/methodcard):
@@ -27,16 +27,16 @@ class Leapfrog(Scheme):
 or, on a function, `@method(equations=..., order=...)`. With `methodcard: true` in
 `defineDocs`, the site shows them in three places:
 
-- the [Numerics](/starlight-theme/numerics/) page lists every card of the package, by module;
+- the [Numerics](/maxpages/numerics/) page lists every card of the package, by module;
 - with `methodcard: { pages: true }` each module has its own page, such as
-  [Time steps](/starlight-theme/numerics/schemes/), and the sidebar a Numerics group;
+  [Time steps](/maxpages/numerics/schemes/), and the sidebar a Numerics group;
 - each method's API page, such as
-  [`Leapfrog`](/starlight-theme/api/example_pkg/schemes/#example_pkg.schemes.Leapfrog), has a
+  [`Leapfrog`](/maxpages/api/example_pkg/schemes/#example_pkg.schemes.Leapfrog), has a
   "Numerics" section;
 - an MDX page shows one card with `<MethodCard name="..." />`:
 
 ```mdx
-import MethodCard from '@max-models/starlight-theme/components/MethodCard.astro';
+import MethodCard from '@max-models/maxpages/components/MethodCard.astro';
 
 <MethodCard name="example_pkg.schemes.Leapfrog" />
 ```

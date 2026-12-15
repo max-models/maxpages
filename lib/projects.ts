@@ -26,7 +26,7 @@ export const projects: Project[] = [
 	{ repo: 'scope-profiler-catalog', title: 'Profiling catalogue', description: 'Profiling runs made with scope-profiler' },
 	{ repo: 'slurm-script-generator', title: 'slurm-script-generator', description: 'Generate Slurm job scripts', pythonPackage: 'slurm_script_generator', distribution: 'slurm-script-generator' },
 	{ repo: 'gallery', owner: 'spokes3d', title: 'Magnetron gallery', description: 'Magnetron and spoke-formation studies' },
-	{ repo: 'starlight-theme', title: 'starlight-theme', description: 'The docs setup these sites share' },
+	{ repo: 'maxpages', title: 'maxpages', description: 'The docs setup these sites share' },
 ];
 
 /** The Sphinx inventory starlight-pydocs serves for the project's package. */

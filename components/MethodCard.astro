@@ -2,10 +2,10 @@
 // One method card: its equations (KaTeX, with the site's macros), order, assumptions, references
 // and parts, linked to the method's API entry and source. Needs `defineDocs({ methodcard: true })`.
 //
-//     import MethodCard from '@max-models/starlight-theme/components/MethodCard.astro';
+//     import MethodCard from '@max-models/maxpages/components/MethodCard.astro';
 //     <MethodCard name="freeofcharge.deposition.deposit" />
 import katex from 'katex';
-import methodcards from 'virtual:starlight-theme/methodcards';
+import methodcards from 'virtual:maxpages/methodcards';
 import { apiLink, cardLink, inlineHtml, orderText, shortName, type MethodCardData } from '../lib/methodcard.ts';
 
 interface Props {

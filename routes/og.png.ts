@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { Resvg } from '@resvg/resvg-js';
 import type { APIRoute } from 'astro';
 import { decompress } from 'wawoff2';
-import theme from 'virtual:starlight-theme/config';
+import theme from 'virtual:maxpages/config';
 import { shareImageSvg } from '../lib/share-image.ts';
 
 const require = createRequire(import.meta.url);
@@ -19,7 +19,7 @@ let fonts: Promise<string[] | undefined> | undefined;
 function fontFiles(): Promise<string[] | undefined> {
 	fonts ??= (async () => {
 		try {
-			const dir = await mkdtemp(join(tmpdir(), 'starlight-theme-'));
+			const dir = await mkdtemp(join(tmpdir(), 'maxpages-'));
 			const files: string[] = [];
 			for (const weight of ['400', '700']) {
 				const woff2 = require.resolve(`@fontsource/source-serif-4/files/source-serif-4-latin-${weight}-normal.woff2`);

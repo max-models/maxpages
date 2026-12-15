@@ -33,7 +33,7 @@ function build(options: Any = {}) {
 	return {
 		config,
 		starlight,
-		theme: plugins.find((plugin) => plugin.name === '@max-models/starlight-theme'),
+		theme: plugins.find((plugin) => plugin.name === '@max-models/maxpages'),
 		pydocs: plugins.find((plugin) => plugin.name === 'pydocs')?.options,
 		links: plugins.find((plugin) => plugin.name === 'links')?.options,
 	};
@@ -58,7 +58,7 @@ function runTheme(
 				injectRoute: (route: Any) => result.routes.push(route),
 				updateConfig: (update: Any) => {
 					const vite = update.vite.plugins[0];
-					result.virtual = JSON.parse(vite.load(vite.resolveId('virtual:starlight-theme/config')).replace(/^export default |;$/g, ''));
+					result.virtual = JSON.parse(vite.load(vite.resolveId('virtual:maxpages/config')).replace(/^export default |;$/g, ''));
 				},
 			}),
 	});
@@ -137,7 +137,7 @@ describe('defineDocs', () => {
 		});
 		expect(starlight.lastUpdated).toBe(false);
 		expect(starlight.plugins.at(-1)).toBe(extra);
-		expect(starlight.plugins[0].name).toBe('@max-models/starlight-theme');
+		expect(starlight.plugins[0].name).toBe('@max-models/maxpages');
 		expect(starlight.logo).toEqual({ src: './logo.svg' });
 		expect(config.trailingSlash).toBe('always');
 	});
@@ -200,7 +200,7 @@ describe('stable and dev builds', () => {
 		expect(pydocs.packages[0].sourceLink.ref).toBe('devel');
 		const setup = runTheme(plugin);
 		expect(setup.virtual.versions).toEqual({ current: 'dev', stable: '/simgeometry/', dev: '/simgeometry/dev/' });
-		expect(setup.middleware).toEqual([{ entrypoint: '@max-models/starlight-theme/route-middleware' }]);
+		expect(setup.middleware).toEqual([{ entrypoint: '@max-models/maxpages/route-middleware' }]);
 	});
 
 	it('links the sources of the stable build to the release branch', () => {
@@ -214,7 +214,7 @@ describe('stable and dev builds', () => {
 		expect(setup.virtual.branch).toBe('release');
 		expect(setup.virtual.versions.current).toBe('stable');
 		// the middleware of every site (title, "On this page"); it rebases only in the dev build
-		expect(setup.middleware).toEqual([{ entrypoint: '@max-models/starlight-theme/route-middleware' }]);
+		expect(setup.middleware).toEqual([{ entrypoint: '@max-models/maxpages/route-middleware' }]);
 	});
 
 	it('rejects an unknown channel', () => {
@@ -290,13 +290,13 @@ describe('theme plugin', () => {
 		const setup = runTheme(theme({ repository: 'a/b' }), { customCss: ['./own.css'], components: { Header: './MyHeader.astro' } });
 		expect(setup.starlight.customCss.at(-1)).toBe('./own.css');
 		expect(setup.starlight.components.Header).toBe('./MyHeader.astro');
-		expect(setup.starlight.components.Banner).toBe('@max-models/starlight-theme/components/Banner.astro');
+		expect(setup.starlight.components.Banner).toBe('@max-models/maxpages/components/Banner.astro');
 	});
 
 	it('serves the favicon unless the site has its own', () => {
 		expect(runTheme(theme({ repository: 'a/b' })).routes).toEqual([
-			{ pattern: '/favicon.svg', entrypoint: '@max-models/starlight-theme/routes/favicon.svg.ts', prerender: true },
-			{ pattern: '/apple-touch-icon.png', entrypoint: '@max-models/starlight-theme/routes/apple-touch-icon.png.ts', prerender: true },
+			{ pattern: '/favicon.svg', entrypoint: '@max-models/maxpages/routes/favicon.svg.ts', prerender: true },
+			{ pattern: '/apple-touch-icon.png', entrypoint: '@max-models/maxpages/routes/apple-touch-icon.png.ts', prerender: true },
 		]);
 		expect(runTheme(theme({ repository: 'a/b' }), { favicon: '/icon.png' }).routes).toEqual([]);
 		const publicDir = mkdtempSync(join(tmpdir(), 'public-'));

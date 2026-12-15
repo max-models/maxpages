@@ -22,7 +22,7 @@ export default defineConfig({
 	},
 	webServer: {
 		command: 'npm run preview -w example/docs -- --port 4329',
-		url: 'http://localhost:4329/starlight-theme/',
+		url: 'http://localhost:4329/maxpages/',
 		reuseExistingServer: !process.env.CI,
 	},
 });

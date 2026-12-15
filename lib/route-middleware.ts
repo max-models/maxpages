@@ -6,7 +6,7 @@
 // - in the dev build, the hero and prev/next links of the frontmatter move from /<repo>/ into
 //   /<repo>/dev/, see rebase.ts.
 import { defineRouteMiddleware } from '@astrojs/starlight/route-data';
-import theme from 'virtual:starlight-theme/config';
+import theme from 'virtual:maxpages/config';
 import { rebase, rebaseFrontmatter } from './rebase.ts';
 import { isApiPage, pageTitle, tocWorthShowing, withoutMembers } from './route-tweaks.ts';
 

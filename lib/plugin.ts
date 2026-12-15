@@ -90,7 +90,7 @@ export interface ThemeOptions {
 	searchProjects?: boolean;
 }
 
-/** What `virtual:starlight-theme/config` exports. */
+/** What `virtual:maxpages/config` exports. */
 export interface ThemeConfig {
 	repository: string;
 	/** The resolved source; null for no source links. */
@@ -118,7 +118,7 @@ export interface ThemeConfig {
 	colorScheme: 'light' | 'auto';
 }
 
-const VIRTUAL_ID = 'virtual:starlight-theme/config';
+const VIRTUAL_ID = 'virtual:maxpages/config';
 
 function sectionOf(link: string): string {
 	if (/^[a-z]+:\/\//.test(link)) return link;
@@ -128,7 +128,7 @@ function sectionOf(link: string): string {
 
 function viteConfigModule(config: ThemeConfig): NonNullable<ViteUserConfig['plugins']>[number] {
 	return {
-		name: 'vite-plugin-starlight-theme-config',
+		name: 'vite-plugin-maxpages-config',
 		resolveId(id: string) {
 			if (id === VIRTUAL_ID) return `\0${VIRTUAL_ID}`;
 		},
@@ -166,7 +166,7 @@ export function themeConfig(options: ThemeOptions): ThemeConfig {
 export default function theme(options: ThemeOptions): StarlightPlugin {
 	const config = themeConfig(options);
 	return {
-		name: '@max-models/starlight-theme',
+		name: '@max-models/maxpages',
 		hooks: {
 			async 'config:setup'({ config: starlight, astroConfig, command, updateConfig, addIntegration, addRouteMiddleware, logger }) {
 				const title = typeof starlight.title === 'string' ? starlight.title : (Object.values(starlight.title ?? {})[0] ?? '');
@@ -231,8 +231,8 @@ export default function theme(options: ThemeOptions): StarlightPlugin {
 					],
 					// the theme first, so a site's own customCss wins
 					customCss: [
-						'@max-models/starlight-theme/styles/math.css',
-						'@max-models/starlight-theme/styles/theme.css',
+						'@max-models/maxpages/styles/math.css',
+						'@max-models/maxpages/styles/theme.css',
 						...(starlight.customCss ?? []),
 					],
 					// quiet code frames: hairline borders, no shadow, and shell commands in a plain
@@ -258,15 +258,15 @@ export default function theme(options: ThemeOptions): StarlightPlugin {
 								},
 							}),
 					components: {
-						Header: '@max-models/starlight-theme/components/Header.astro',
-						Banner: '@max-models/starlight-theme/components/Banner.astro',
-						Hero: '@max-models/starlight-theme/components/Hero.astro',
-						SiteTitle: '@max-models/starlight-theme/components/SiteTitle.astro',
-						Footer: '@max-models/starlight-theme/components/Footer.astro',
-						PageTitle: '@max-models/starlight-theme/components/PageTitle.astro',
-						ThemeSelect: '@max-models/starlight-theme/components/ThemeSelect.astro',
-						Search: '@max-models/starlight-theme/components/Search.astro',
-						ThemeProvider: '@max-models/starlight-theme/components/ThemeProvider.astro',
+						Header: '@max-models/maxpages/components/Header.astro',
+						Banner: '@max-models/maxpages/components/Banner.astro',
+						Hero: '@max-models/maxpages/components/Hero.astro',
+						SiteTitle: '@max-models/maxpages/components/SiteTitle.astro',
+						Footer: '@max-models/maxpages/components/Footer.astro',
+						PageTitle: '@max-models/maxpages/components/PageTitle.astro',
+						ThemeSelect: '@max-models/maxpages/components/ThemeSelect.astro',
+						Search: '@max-models/maxpages/components/Search.astro',
+						ThemeProvider: '@max-models/maxpages/components/ThemeProvider.astro',
 						...starlight.components,
 					},
 				});
@@ -283,17 +283,17 @@ export default function theme(options: ThemeOptions): StarlightPlugin {
 				}
 				// the home page's title, no one-entry "On this page", and in the dev build the hero and
 				// prev/next links of the frontmatter into /<repo>/dev/
-				addRouteMiddleware({ entrypoint: '@max-models/starlight-theme/route-middleware' });
+				addRouteMiddleware({ entrypoint: '@max-models/maxpages/route-middleware' });
 				addIntegration({
-					name: '@max-models/starlight-theme/config',
+					name: '@max-models/maxpages/config',
 					hooks: {
 						'astro:config:setup'({ config: astro, injectRoute, updateConfig: updateAstroConfig }) {
 							updateAstroConfig({ vite: { plugins: [viteConfigModule(config)] } });
 							if (shareImage) {
-								injectRoute({ pattern: '/og.png', entrypoint: '@max-models/starlight-theme/routes/og.png.ts', prerender: true });
+								injectRoute({ pattern: '/og.png', entrypoint: '@max-models/maxpages/routes/og.png.ts', prerender: true });
 							}
 							if (config.citation) {
-								injectRoute({ pattern: '/cite', entrypoint: '@max-models/starlight-theme/routes/cite.astro', prerender: true });
+								injectRoute({ pattern: '/cite', entrypoint: '@max-models/maxpages/routes/cite.astro', prerender: true });
 							}
 							// the max-models favicon and home-screen icon, unless the site has its own
 							let siteIcon = starlight.favicon !== undefined;
@@ -306,12 +306,12 @@ export default function theme(options: ThemeOptions): StarlightPlugin {
 							if (!siteIcon) {
 								injectRoute({
 									pattern: '/favicon.svg',
-									entrypoint: '@max-models/starlight-theme/routes/favicon.svg.ts',
+									entrypoint: '@max-models/maxpages/routes/favicon.svg.ts',
 									prerender: true,
 								});
 								injectRoute({
 									pattern: '/apple-touch-icon.png',
-									entrypoint: '@max-models/starlight-theme/routes/apple-touch-icon.png.ts',
+									entrypoint: '@max-models/maxpages/routes/apple-touch-icon.png.ts',
 									prerender: true,
 								});
 							}

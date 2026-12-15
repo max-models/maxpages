@@ -6,13 +6,13 @@ description: Use the theme in a project's docs.
 In the project's `docs/`:
 
 ```sh
-npm install github:max-models/starlight-theme#v0
+npm install github:max-models/maxpages#v0
 ```
 
 `docs/astro.config.mjs` then only holds what is particular to the project:
 
 ```js
-import { defineDocs } from '@max-models/starlight-theme';
+import { defineDocs } from '@max-models/maxpages';
 
 export default defineDocs({
 	repo: 'simgeometry',
@@ -39,5 +39,5 @@ The equation above, $\eqref{eq:gauss}$, is Gauss's law.
 Macros from the `math` option of `defineDocs` work everywhere too: this site defines `\vect`, so
 `$\vect{E} = -\nabla \phi$` is $\vect{E} = -\nabla \phi$.
 
-Or start from scratch: `npx --package github:max-models/starlight-theme#v0 starlight-theme-init`
+Or start from scratch: `npx --package github:max-models/maxpages#v0 maxpages-init`
 in the root of the project writes the whole `docs/` setup.

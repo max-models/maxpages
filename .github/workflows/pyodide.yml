@@ -12,7 +12,7 @@ name: Pyodide
 #     pull_request: { branches: ["main", "devel"] }
 #   jobs:
 #     pyodide:
-#       uses: max-models/starlight-theme/.github/workflows/pyodide.yml@v0
+#       uses: max-models/maxpages/.github/workflows/pyodide.yml@v0
 #       with:
 #         pytest: tests/portable
 #
@@ -105,16 +105,16 @@ jobs:
           THEME_REF: ${{ inputs.theme-ref }}
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
-          theme="@max-models/starlight-theme@github:max-models/starlight-theme#$THEME_REF"
+          theme="@max-models/maxpages@github:max-models/maxpages#$THEME_REF"
           if [ -n "$THEME_REF" ]; then npm install --no-save --ignore-scripts --no-audit --no-fund "$theme"; fi
-          version=$(node -e "import('@max-models/starlight-theme/lib/pyodide.mjs').then((m) => console.log(m.PYODIDE_VERSION))")
+          version=$(node -e "import('@max-models/maxpages/lib/pyodide.mjs').then((m) => console.log(m.PYODIDE_VERSION))")
           # one install for both: a later --no-save install prunes the theme of an earlier one
           if [ -n "$THEME_REF" ]; then
             npm install --no-save --ignore-scripts --no-audit --no-fund "$theme" "pyodide@$version"
           else
             npm install --no-save --ignore-scripts --no-audit --no-fund "pyodide@$version"
           fi
-          node -e "import('@max-models/starlight-theme/lib/pyodide.mjs')"
+          node -e "import('@max-models/maxpages/lib/pyodide.mjs')"
 
       - name: Build the wheels
         # the tool needs only the standard library (and uv)
