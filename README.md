@@ -1,4 +1,4 @@
-# starlight-theme
+# maxpages
 
 The shared docs setup of the max-models projects (simgeometry, maybempi, mpiarray, patchwork,
 plasmacoll, tree-d-3d, ...): one Astro + Starlight configuration, look, and notebook pipeline,
@@ -7,7 +7,7 @@ when it bumps its version.
 
 | Part | What it does |
 |---|---|
-| `starlight-theme-init` | Sets up the docs of a project: `docs/`, the workflow, a Renovate config, Makefile targets |
+| `maxpages-init` | Sets up the docs of a project: `docs/`, the workflow, a Renovate config, Makefile targets |
 | `defineDocs()` | The whole `astro.config.mjs`: base path, KaTeX math (with macros), the theme, the API reference (starlight-pydocs) linked to the sibling projects, the link check, edit and GitHub links |
 | `theme()` Starlight plugin | The palette and the serif headings, a header with the wave logo and "max-models / <site>", a stable/dev switch, a row of section links, a projects menu and a colour-scheme button, page titles with their section and description, the home page hero, a footer in columns, a "Cite" page and a 404 page, the KaTeX styles, the favicon and a share image. Used by `defineDocs`, or on its own in a site with its own config |
 | `components/` | `NotebookHeader`, `NotebookImage`, `RawHtml`, `PyVistaScene`: what the converted notebook pages use; `GalleryGrid`, `GalleryHeader`, `PlotlyFigure`: the gallery's (and the grid of the notebooks); `StartHere`: the list of links of a home page; `MethodCard`: one method card (see [Method cards](#method-cards)); `Header`, `Banner`, `Hero`, `SiteTitle`, `PageTitle`, `ThemeSelect`, `Search`, `Footer`: Starlight's, replaced |
@@ -27,7 +27,7 @@ its pages import always come in matching versions.
 In the root of a project, without installing anything first:
 
 ```sh
-npx --package github:max-models/starlight-theme#v0 starlight-theme-init
+npx --package github:max-models/maxpages#v0 maxpages-init
 cd docs && npm install
 ```
 
@@ -42,7 +42,7 @@ and swaps their dependencies in the existing `docs/package.json` for the theme.
 By hand, in `docs/`:
 
 ```sh
-npm install github:max-models/starlight-theme#v0
+npm install github:max-models/maxpages#v0
 ```
 
 `docs/package.json` then needs only:
@@ -51,7 +51,7 @@ npm install github:max-models/starlight-theme#v0
 {
   "dependencies": {
     "@astrojs/starlight": "^0.42.6",
-    "@max-models/starlight-theme": "github:max-models/starlight-theme#v0",
+    "@max-models/maxpages": "github:max-models/maxpages#v0",
     "astro": "^7.3.8",
     "sharp": "^0.35.3"
   }
@@ -62,7 +62,7 @@ npm install github:max-models/starlight-theme#v0
 
 ```js
 // @ts-check
-import { defineDocs } from '@max-models/starlight-theme';
+import { defineDocs } from '@max-models/maxpages';
 
 export default defineDocs({
 	repo: 'simgeometry', // github.com/max-models/simgeometry, served at max-models.github.io/simgeometry/
@@ -113,14 +113,14 @@ A nav link is "current" on every page under its first path segment, or under `se
 `docs/src/content.config.ts`:
 
 ```ts
-export { collections } from '@max-models/starlight-theme/content';
+export { collections } from '@max-models/maxpages/content';
 ```
 
 Delete the copies the theme replaces: `src/components/{Header,NotebookHeader,NotebookImage,RawHtml}.astro`,
 `src/utils/base.ts`, `src/styles/custom.css`, `scripts/check-mdx.mjs`, `tools/notebooks.py`,
 `tools/mpi_kernel.py`, and the direct dependencies on katex, remark-math, rehype-katex,
 starlight-pydocs, starlight-links-validator, @astrojs/markdown-remark and @mdx-js/mdx
-(`starlight-theme-init --migrate` does both).
+(`maxpages-init --migrate` does both).
 A site's own `customCss` still works and loads after the theme's.
 
 ### The home page
@@ -169,7 +169,7 @@ so the two stay in step (and point into `/<repo>/dev/` in the dev build). `exclu
 and list items in its slot come after them:
 
 ```mdx
-import StartHere from '@max-models/starlight-theme/components/StartHere.astro';
+import StartHere from '@max-models/maxpages/components/StartHere.astro';
 
 ## Start here
 
@@ -178,7 +178,7 @@ import StartHere from '@max-models/starlight-theme/components/StartHere.astro';
 </StartHere>
 ```
 
-`starlight-theme-init` writes a home page with both, and nav links with descriptions.
+`maxpages-init` writes a home page with both, and nav links with descriptions.
 
 The sections of a home page are numbered, 01, 02, ..., with a rule above each, and Starlight's
 `<Card>` and `<LinkCard>` show as a ruled list, without boxes or icons. Starlight's own 404 page gets
@@ -359,7 +359,7 @@ the page when its notebook is deleted. Elsewhere in a site, the component works 
 with a scene under `public/` and an imported picture:
 
 ```mdx
-import PyVistaScene from '@max-models/starlight-theme/components/PyVistaScene.astro';
+import PyVistaScene from '@max-models/maxpages/components/PyVistaScene.astro';
 import torus from '../../assets/figures/torus.png';
 
 <PyVistaScene src="/pyvista/torus.html" image={torus} alt="Isosurfaces in a torus" />
@@ -484,7 +484,7 @@ dark colours, which follow the theme toggle (text, grid and backgrounds, and the
 below). Put the file under `docs/public/` and use it in an MDX page:
 
 ```mdx
-import PlotlyFigure from '@max-models/starlight-theme/components/PlotlyFigure.astro';
+import PlotlyFigure from '@max-models/maxpages/components/PlotlyFigure.astro';
 
 <PlotlyFigure src="/figures/waves.plotly.json" alt="A sine and a cosine wave" aspect={2} />
 ```
@@ -544,7 +544,7 @@ override the palette in its `customCss`, for both `:root` (dark) and `:root[data
 
 ### Live demos
 
-`<PyodideDemo>` (from `@max-models/starlight-theme/components/PyodideDemo.astro`) runs a demo's
+`<PyodideDemo>` (from `@max-models/maxpages/components/PyodideDemo.astro`) runs a demo's
 Python in the reader's browser with [Pyodide](https://pyodide.org), version `PYODIDE_VERSION` of
 `lib/pyodide.mjs`. It waits for the reader to click **Run the demo** (about 10 s and several MB
 the first time); `autoStart` starts it when it comes near the screen instead. The Python, `docs/src/components/<name>_demo.py`, defines `run(**values)`,
@@ -552,7 +552,7 @@ one keyword argument (with a default) per control, and returns
 `{"figure": <Plotly figure dict, or a list>, "numbers": {label: value}, "text": "..."}`:
 
 ```mdx
-import PyodideDemo from '@max-models/starlight-theme/components/PyodideDemo.astro';
+import PyodideDemo from '@max-models/maxpages/components/PyodideDemo.astro';
 import code from '../../../components/leapfrog_demo.py?raw';
 
 <PyodideDemo
@@ -573,7 +573,7 @@ dependencies of `[tool.uv.sources]`, which micropip cannot take from git. `pyodi
 docs workflow builds them (`npx starlight-pyodide wheels` in `docs/` locally, into
 `public/pyodide/`, which belongs in `.gitignore`); everything else comes from Pyodide's packages
 or PyPI and must be pure Python. The example site's
-[Live demos](https://max-models.github.io/starlight-theme/dev/development/live-demos/) page
+[Live demos](https://max-models.github.io/maxpages/dev/development/live-demos/) page
 documents the props.
 
 `.github/workflows/pyodide.yml` checks that the package runs there: it installs the wheels in
@@ -586,7 +586,7 @@ installed wheel:
 ```yaml
 jobs:
   pyodide:
-    uses: max-models/starlight-theme/.github/workflows/pyodide.yml@v0
+    uses: max-models/maxpages/.github/workflows/pyodide.yml@v0
     with:
       pytest: tests/portable
 ```
@@ -621,7 +621,7 @@ export default defineDocs({ /* ... */ pythonPackage: 'freeofcharge', methodcard:
   at any depth) gets no "Numerics" group: the site weaves the pages into its own sections, next
   to the guides of the same part of the model;
 - `<MethodCard name="freeofcharge.deposition.deposit" />`, from
-  `@max-models/starlight-theme/components/MethodCard.astro`, puts one card into an MDX page.
+  `@max-models/maxpages/components/MethodCard.astro`, puts one card into an MDX page.
 
 The cards come from `methodcard export <package>`, run once when the config loads; it reads the
 source with griffe, like the API reference, so nothing is imported.
@@ -640,7 +640,7 @@ permissions: { contents: read, pages: write, id-token: write }
 concurrency: { group: "docs-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   docs:
-    uses: max-models/starlight-theme/.github/workflows/docs.yml@v0
+    uses: max-models/maxpages/.github/workflows/docs.yml@v0
     with:
       smoke-paths: |
         examples/index.html
@@ -669,13 +669,13 @@ in `[tool.uv.sources]`.
 
 ### Renovate
 
-The `renovate.json` that `starlight-theme-init` writes extends the theme's preset, which bumps the
+The `renovate.json` that `maxpages-init` writes extends the theme's preset, which bumps the
 theme in `docs/package.json` and the tag of the docs workflow in one pull request. On the major tag
 (`#v0`, `@v0`) that is only needed for a new major:
 
 ```json
 {
-  "extends": ["config:recommended", "github>max-models/starlight-theme:renovate-preset"],
+  "extends": ["config:recommended", "github>max-models/maxpages:renovate-preset"],
   "baseBranchPatterns": ["devel"]
 }
 ```
@@ -689,12 +689,12 @@ theme from this checkout:
 npm install                                  # the theme and the example, as one npm workspace
 (cd example && uv sync --extra docs)         # Python for the notebooks and the API reference
 npm run notebooks -w example/docs -- execute
-npm run dev                                  # http://localhost:4321/starlight-theme/
+npm run dev                                  # http://localhost:4321/maxpages/
 npm test                                     # npm run test:js (vitest) and test:py (pytest, needs uv)
 npm run check                                # astro check of the example site
 ```
 
-`DOCS_CHANNEL=dev npm run build` builds the example as the dev site at `/starlight-theme/dev/`.
+`DOCS_CHANNEL=dev npm run build` builds the example as the dev site at `/maxpages/dev/`.
 
 `npm run test:visual` compares screenshots of the example site (home, installation, gallery,
 notebook and 404 page, light and dark, and a phone) with the ones in `tests/visual/screenshots/`,
@@ -718,8 +718,8 @@ The example site also has a [Style guide](example/docs/src/content/docs/developm
 and a [Troubleshooting](example/docs/src/content/docs/development/troubleshooting.md) page.
 
 To try a change in a real project before a release, install the checkout into its `docs/` as a
-copy, `npm install --install-links ../../starlight-theme` (rerun it after each change, and go
-back to the tag afterwards). A plain `npm install ../../starlight-theme` symlinks the checkout
+copy, `npm install --install-links ../../maxpages` (rerun it after each change, and go
+back to the tag afterwards). A plain `npm install ../../maxpages` symlinks the checkout
 and does not build: the theme's dependencies (starlight-pydocs) then resolve from this
 repository's `node_modules` instead of the project's.
 
@@ -730,8 +730,8 @@ Work happens on `devel`; `main` holds the releases.
 | Workflow | When | What |
 |---|---|---|
 | `test_pytest.yml` | push / pull request to `main` or `devel` | tests of the notebook and gallery tools |
-| `test_vitest.yml` | push / pull request to `main` or `devel` | tests of `defineDocs`, the plugin and `starlight-theme-init` |
-| `docs_site.yml` | push / pull request to `main` or `devel` | builds the example site with the reusable `docs.yml`; deploys it to <https://max-models.github.io/starlight-theme/> from `main` and to <https://max-models.github.io/starlight-theme/dev/> from `devel` |
+| `test_vitest.yml` | push / pull request to `main` or `devel` | tests of `defineDocs`, the plugin and `maxpages-init` |
+| `docs_site.yml` | push / pull request to `main` or `devel` | builds the example site with the reusable `docs.yml`; deploys it to <https://max-models.github.io/maxpages/> from `main` and to <https://max-models.github.io/maxpages/dev/> from `devel` |
 | `release.yml` | push to `main` | tags `v<version>` from `package.json` and creates a GitHub release with generated notes, unless it exists already; moves the major tag (`v0`) and reruns the docs of the sites on it |
 | `test_pyodide.yml` | push / pull request to `main` or `devel` | the reusable `pyodide.yml` on the example project and its live demo |
 | `docs.yml` | called by the projects | the reusable docs build |

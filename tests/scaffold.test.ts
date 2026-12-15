@@ -1,4 +1,4 @@
-// starlight-theme-init: what it finds in a project and the files it writes.
+// maxpages-init: what it finds in a project and the files it writes.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -97,7 +97,7 @@ describe('scaffold', () => {
 			'renovate.json',
 		]);
 		const pkg = JSON.parse(files['docs/package.json']);
-		expect(pkg.dependencies['@max-models/starlight-theme']).toBe(`github:max-models/starlight-theme#v${themePackage.version.split('.')[0]}`);
+		expect(pkg.dependencies['@max-models/maxpages']).toBe(`github:max-models/maxpages#v${themePackage.version.split('.')[0]}`);
 		expect(pkg.scripts.build).toBe('starlight-notebooks convert && starlight-gallery convert && starlight-check-mdx && astro build');
 		expect(pkg['starlight-notebooks']).toEqual({ section: 'examples' });
 		expect(pkg['starlight-gallery']).toEqual({ section: 'example-scripts', title: 'Scripts' });
@@ -109,7 +109,7 @@ describe('scaffold', () => {
 		expect(index).toContain('<StartHere />');
 		expect(index).not.toContain('CardGrid'); // prose and a code example, not a grid of cards
 		expect(index).toContain('import grids');
-		expect(JSON.parse(files['renovate.json']).extends).toContain('github>max-models/starlight-theme:renovate-preset');
+		expect(JSON.parse(files['renovate.json']).extends).toContain('github>max-models/maxpages:renovate-preset');
 	});
 
 	it('writes an astro.config.mjs with the nav and sidebar of what the project has', () => {
@@ -128,7 +128,7 @@ describe('scaffold', () => {
 
 	it('writes a workflow that calls the reusable one of this major tag', () => {
 		const parsed = parse(workflow(full, versions));
-		expect(parsed.jobs.docs.uses).toBe(`max-models/starlight-theme/.github/workflows/docs.yml@v${themePackage.version.split('.')[0]}`);
+		expect(parsed.jobs.docs.uses).toBe(`max-models/maxpages/.github/workflows/docs.yml@v${themePackage.version.split('.')[0]}`);
 		expect(parsed.jobs.docs.with).toEqual({
 			gallery: true,
 			'smoke-paths': 'examples/index.html\nexample-scripts/index.html\napi/grids/index.html\n',
@@ -162,7 +162,7 @@ describe('migratePackageJson', () => {
 		expect(migrated.scripts.dev).toBe('astro dev'); // the project's scripts win
 		expect(migrated.scripts.notebooks).toBe('starlight-notebooks');
 		expect(migrated.scripts.custom).toBe('x');
-		expect(Object.keys(migrated.dependencies)).toEqual(['@astrojs/starlight', '@max-models/starlight-theme', 'astro', 'sharp', 'starlight-llms-txt']);
+		expect(Object.keys(migrated.dependencies)).toEqual(['@astrojs/starlight', '@max-models/maxpages', 'astro', 'sharp', 'starlight-llms-txt']);
 		expect(migrated.dependencies.astro).toBe('^7.0.0');
 	});
 });

@@ -8,14 +8,14 @@ import Search from 'virtual:starlight/components/Search';
 import SiteTitle from 'virtual:starlight/components/SiteTitle';
 import SocialIcons from 'virtual:starlight/components/SocialIcons';
 import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
-import theme from 'virtual:starlight-theme/config';
+import theme from 'virtual:maxpages/config';
 import { withBase } from '../utils/base';
 
 const shouldRenderSearch =
 	config.pagefind ||
 	![
 		'@astrojs/starlight/components/Search.astro',
-		'@max-models/starlight-theme/components/Search.astro',
+		'@max-models/maxpages/components/Search.astro',
 	].includes(config.components.Search);
 
 // from the `nav` option of defineDocs / the theme plugin

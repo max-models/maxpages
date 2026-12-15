@@ -1,28 +1,28 @@
 ---
-title: starlight-theme
+title: maxpages
 description: The shared docs setup of the max‑models projects.
 template: splash
-heroInstall: npx --package github:max-models/starlight-theme starlight-theme-init
+heroInstall: npx --package github:max-models/maxpages maxpages-init
 hero:
   tagline: One Astro + Starlight setup for the docs of the max‑models projects, shown here on a small example package.
   actions:
     - text: Get started
-      link: /starlight-theme/getting-started/installation/
+      link: /maxpages/getting-started/installation/
       icon: right-arrow
     - text: View on GitHub
-      link: https://github.com/max-models/starlight-theme
+      link: https://github.com/max-models/maxpages
       icon: external
       variant: minimal
 ---
 
-import StartHere from '@max-models/starlight-theme/components/StartHere.astro';
+import StartHere from '@max-models/maxpages/components/StartHere.astro';
 
 A project's `docs/astro.config.mjs` names the project and its pages, and `defineDocs` writes the
 rest: the base path, KaTeX math with the project's macros, the API reference from the docstrings,
 the link check, and this look, the same for every max-models site.
 
 ```js
-import { defineDocs } from '@max-models/starlight-theme';
+import { defineDocs } from '@max-models/maxpages';
 
 export default defineDocs({
 	repo: 'example',

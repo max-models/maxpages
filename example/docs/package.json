@@ -1,5 +1,5 @@
 {
-  "name": "starlight-theme-example",
+  "name": "maxpages-example",
   "private": true,
   "type": "module",
   "version": "0.0.0",
@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@astrojs/starlight": "^0.42.6",
-    "@max-models/starlight-theme": "file:../..",
+    "@max-models/maxpages": "file:../..",
     "astro": "^7.3.8",
     "sharp": "^0.35.3"
   },

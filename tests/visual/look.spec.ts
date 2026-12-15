@@ -5,13 +5,13 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const pages = [
-	{ name: 'home', path: '/starlight-theme/' },
-	{ name: 'installation', path: '/starlight-theme/getting-started/installation/' },
-	{ name: 'gallery', path: '/starlight-theme/examples/' },
-	{ name: 'notebook', path: '/starlight-theme/tutorials/first-steps/' },
-	{ name: 'api', path: '/starlight-theme/api/example_pkg/' },
-	{ name: 'numerics', path: '/starlight-theme/numerics/' },
-	{ name: 'not-found', path: '/starlight-theme/no-such-page/' },
+	{ name: 'home', path: '/maxpages/' },
+	{ name: 'installation', path: '/maxpages/getting-started/installation/' },
+	{ name: 'gallery', path: '/maxpages/examples/' },
+	{ name: 'notebook', path: '/maxpages/tutorials/first-steps/' },
+	{ name: 'api', path: '/maxpages/api/example_pkg/' },
+	{ name: 'numerics', path: '/maxpages/numerics/' },
+	{ name: 'not-found', path: '/maxpages/no-such-page/' },
 ];
 
 async function open(page: Page, path: string, scheme: 'light' | 'dark') {
@@ -66,7 +66,7 @@ for (const { name, path } of pages.slice(0, 2)) {
 // Between the phone and the desktop: the header has the sections menu and no room for the nav.
 test('installation, tablet', async ({ page }) => {
 	await page.setViewportSize({ width: 900, height: 1100 });
-	await open(page, '/starlight-theme/getting-started/installation/', 'light');
+	await open(page, '/maxpages/getting-started/installation/', 'light');
 	await expect(page).toHaveScreenshot('installation-tablet.png');
 });
 
@@ -74,7 +74,7 @@ test('installation, tablet', async ({ page }) => {
 test('installation, print from dark', async ({ page }) => {
 	await page.setViewportSize({ width: 1024, height: 1400 });
 	await page.emulateMedia({ media: 'print' });
-	await open(page, '/starlight-theme/getting-started/installation/', 'dark');
+	await open(page, '/maxpages/getting-started/installation/', 'dark');
 	expect(await page.evaluate(() => getComputedStyle(document.body).color)).toBe('rgb(17, 17, 17)');
 	await expect(page).toHaveScreenshot('installation-print.png');
 });
