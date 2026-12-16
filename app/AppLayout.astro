@@ -1,0 +1,54 @@
+---
+// The base layout of an app page: <html>, the tokens, fonts and components, the colour scheme
+// before the first paint, the top bar (AppHeader) and a full-width shell for the page. Not the
+// docs layout: no sidebar, no narrow column.
+//
+//   <AppLayout title="Collections" site="strava-collections" family="max-models">
+//     <a slot="nav" href="/activities/">Activities</a>
+//     ...the page...
+//   </AppLayout>
+import '../styles/tokens.css';
+import '../styles/fonts.css';
+import '../styles/app.css';
+import AppHeader from './AppHeader.astro';
+
+interface Props {
+	/** The page title: the tab shows "title · site". */
+	title: string;
+	description?: string;
+	/** The app's name in the bar. */
+	site: string;
+	/** The family before it, "max-models / site"; leave out for none. */
+	family?: string;
+	/** Where the name links to. */
+	home?: string;
+}
+const { title, description, site, family, home = Astro.site ? Astro.site.pathname : '/' } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en" data-theme="dark">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="theme-color" content="" />
+		<title>{title} · {site}</title>
+		{description && <meta name="description" content={description} />}
+		{/* the stored colour scheme, before the page paints (app/theme.js does the same) */}
+		<script is:inline>
+			(() => {
+				const stored = localStorage.getItem('starlight-theme');
+				const light = stored ? stored === 'light' : matchMedia('(prefers-color-scheme: light)').matches;
+				document.documentElement.dataset.theme = light ? 'light' : 'dark';
+			})();
+		</script>
+	</head>
+	<body class="mm-app">
+		<AppHeader site={site} family={family} home={home}>
+			<slot name="nav" />
+		</AppHeader>
+		<main class="mm-shell">
+			<slot />
+		</main>
+	</body>
+</html>

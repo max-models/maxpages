@@ -1,0 +1,6 @@
+/* The fonts of the tokens, bundled with the package: for a site built with a bundler (Astro, Vite).
+   An app served as plain files declares its own @font-face for the same family names. */
+@import '@fontsource-variable/source-serif-4/opsz.css';
+@import '@fontsource-variable/source-sans-3/wght.css';
+@import '@fontsource-variable/source-sans-3/wght-italic.css';
+@import '@fontsource-variable/source-code-pro/wght.css';

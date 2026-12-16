@@ -10,6 +10,7 @@ when it bumps its version.
 | `maxpages-init` | Sets up the docs of a project: `docs/`, the workflow, a Renovate config, Makefile targets |
 | `defineDocs()` | The whole `astro.config.mjs`: base path, KaTeX math (with macros), the theme, the API reference (starlight-pydocs) linked to the sibling projects, the link check, edit and GitHub links |
 | `theme()` Starlight plugin | The palette and the serif headings, a header with the wave logo and "max-models / <site>", a stable/dev switch, a row of section links, a projects menu and a colour-scheme button, page titles with their section and description, the home page hero, a footer in columns, a "Cite" page and a 404 page, the KaTeX styles, the favicon and a share image. Used by `defineDocs`, or on its own in a site with its own config |
+| `styles/tokens.css`, `styles/app.css`, `app/` | The design tokens (colours in dark and light, type, spacing, the data palette) as plain CSS custom properties that the docs theme maps onto, and, for the web apps of a project, framework-free components on them (`app.css`), Astro layouts (`AppLayout`, `AppHeader`, `AppShell`, `Card`), the colour scheme script (`theme.js`) and a Plotly template from the tokens (`lib/plotly-app-theme`); see the "Apps" page |
 | `components/` | `NotebookHeader`, `NotebookImage`, `RawHtml`, `PyVistaScene`: what the converted notebook pages use; `GalleryGrid`, `GalleryHeader`, `PlotlyFigure`: the gallery's (and the grid of the notebooks); `StartHere`: the list of links of a home page; `MethodCard`: one method card (see [Method cards](#method-cards)); `Header`, `Banner`, `Hero`, `SiteTitle`, `PageTitle`, `ThemeSelect`, `Search`, `Footer`: Starlight's, replaced |
 | `starlight-notebooks` | Executes `tutorials/*.ipynb` (or another directory) and converts them into MDX pages (`tools/notebooks.py`, optionally on several MPI ranks) |
 | `starlight-gallery` | Runs example scripts (matplotlib or Plotly) and turns them into a gallery: a grid of cards and one page per script with its docstring, interactive figure and code (`tools/gallery.py`) |
@@ -86,6 +87,7 @@ Other options:
 
 | Option | |
 |---|---|
+| `path` | A sub-path of the repository's site for the docs, e.g. `'docs'` for `<owner>.github.io/<repo>/docs/`, when the site's root is something else (an app on the app layouts). Default: the root |
 | `owner`, `branch` | GitHub owner (default `max-models`) and the branch of the edit and source links (default `devel`) |
 | `source` | Where the source lives, when not on GitHub: `{ url: 'https://gitlab.example.org/group/repo' }` points the "Source on ..." and "View on ..." links, the edit, license and CITATION.cff links, the social icon and the API reference's source links there (`host` `'github'` or `'gitlab'`, guessed from the URL; `label`, the name in "Source on <label>"). Colab, Binder and the GitHub release badge need github.com: elsewhere the launch buttons are left out and the badge comes only from PyPI (`release: { pypi }`). `false` for no source links |
 | `pydocs` | Overrides for the starlight-pydocs package entry |
