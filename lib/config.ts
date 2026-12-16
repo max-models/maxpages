@@ -57,6 +57,11 @@ export interface DocsOptions {
 	 * the URL, and `label` for "Source on <label>"); `false` for no source links.
 	 */
 	source?: SourceOptions | false;
+	/**
+	 * A sub-path of the repository's site where the docs are served, e.g. `docs` for
+	 * `<owner>.github.io/<repo>/docs/`, when the site's root is something else (an app). Default: the root.
+	 */
+	path?: string;
 	title: string;
 	description: string;
 	/** Links in the header (see `NavLink`). */
@@ -170,7 +175,8 @@ export default function defineDocs(options: DocsOptions): AstroUserConfig {
 	const owner = options.owner ?? 'max-models';
 	const branch = options.branch ?? 'devel';
 	const versions = versionsOf(options.repo);
-	const base = versions?.current === 'dev' ? `/${options.repo}/dev` : `/${options.repo}`;
+	const sub = options.path ? `/${options.path.replace(/^\/+|\/+$/g, '')}` : '';
+	const base = (versions?.current === 'dev' ? `/${options.repo}/dev` : `/${options.repo}`) + sub;
 	// the stable build shows the sources of the release it documents
 	const sourceBranch = versions?.current === 'stable' ? (process.env.DOCS_STABLE_BRANCH || 'main') : branch;
 	const source = resolveSource(options.source, `${owner}/${options.repo}`);

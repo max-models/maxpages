@@ -78,6 +78,11 @@ describe('defineDocs', () => {
 		expect(starlight.social[0].href).toBe('https://github.com/someone/simgeometry');
 	});
 
+	it('serves the site below a sub-path of the repository when asked', () => {
+		const { config } = build({ path: '/docs/' });
+		expect(config.base).toBe('/simgeometry/docs');
+	});
+
 	it('links the sources to another forge, or to none', () => {
 		const gitlab = build({ source: { url: 'https://gitlab.mpcdf.mpg.de/maxlin/resources' }, branch: 'main', pythonPackage: 'simgeometry' });
 		expect(gitlab.starlight.social).toEqual([{ icon: 'gitlab', label: 'GitLab', href: 'https://gitlab.mpcdf.mpg.de/maxlin/resources' }]);
