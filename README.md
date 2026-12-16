@@ -87,6 +87,7 @@ Other options:
 
 | Option | |
 |---|---|
+| `path` | A sub-path of the repository's site for the docs, e.g. `'docs'` for `<owner>.github.io/<repo>/docs/`, when the site's root is something else (an app on the app layouts). Default: the root |
 | `owner`, `branch` | GitHub owner (default `max-models`) and the branch of the edit and source links (default `devel`) |
 | `source` | Where the source lives, when not on GitHub: `{ url: 'https://gitlab.example.org/group/repo' }` points the "Source on ..." and "View on ..." links, the edit, license and CITATION.cff links, the social icon and the API reference's source links there (`host` `'github'` or `'gitlab'`, guessed from the URL; `label`, the name in "Source on <label>"). Colab, Binder and the GitHub release badge need github.com: elsewhere the launch buttons are left out and the badge comes only from PyPI (`release: { pypi }`). `false` for no source links |
 | `pydocs` | Overrides for the starlight-pydocs package entry |
