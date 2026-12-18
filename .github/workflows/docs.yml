@@ -42,6 +42,13 @@ on:
         description: A token that can read the project's private dependencies (git URLs on github.com).
         required: false
     inputs:
+      runs-on:
+        description: >-
+          The runner labels of every job, as a JSON array, e.g. '["self-hosted"]' for a private
+          runner. The self-hosted runner needs git, Node, curl and, for the notebooks, uv's
+          prerequisites; the apt-packages step needs sudo there.
+        type: string
+        default: '["ubuntu-latest"]'
       project-dir:
         description: The project root (pyproject.toml and docs/), relative to the repository.
         type: string
@@ -117,7 +124,7 @@ on:
 
 jobs:
   plan:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(inputs.runs-on) }}
     outputs:
       builds: ${{ steps.plan.outputs.builds }}
       deploy: ${{ steps.plan.outputs.deploy }}
@@ -197,7 +204,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.notebooks != '' && needs.plan.outputs.notebooks != '[]'
     name: notebook (${{ matrix.build }}, ${{ matrix.slug }})
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(inputs.runs-on) }}
     strategy:
       fail-fast: false
       matrix:
@@ -283,7 +290,7 @@ jobs:
     # the notebook jobs are skipped without notebooks; any of them failing fails the docs
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.notebook.result != 'failure' }}
     name: build (${{ matrix.name }})
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(inputs.runs-on) }}
     strategy:
       fail-fast: true
       matrix:
@@ -434,7 +441,7 @@ jobs:
     needs: [plan, build]
     # a skipped notebook job (notebooks: false, or none to run) would skip this job too
     if: ${{ !cancelled() && needs.build.result == 'success' }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(inputs.runs-on) }}
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -488,7 +495,7 @@ jobs:
   deploy:
     needs: [plan, assemble]
     if: ${{ !cancelled() && needs.assemble.result == 'success' && needs.plan.outputs.deploy == 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(inputs.runs-on) }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
