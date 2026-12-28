@@ -20,6 +20,19 @@
   },
   "starlight-gallery": {
     "source": "../examples",
-    "title": "Gallery"
+    "title": "Gallery",
+    "groups": {
+      "showcase": {
+        "description": "Films and figures of the example package, each made by one short script."
+      },
+      "basics": {
+        "label": "Basics",
+        "description": "Curves and orbits in a few lines."
+      },
+      "fields": {
+        "label": "Fields",
+        "description": "Vector fields and what flows along them."
+      }
+    }
   }
 }

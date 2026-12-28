@@ -66,7 +66,7 @@ def test_parse_example_splits_the_docstring(project):
         project, project.source / "group_one" / "first_example.py"
     )
     assert example.title == "A tidy title"
-    assert example.group == "Group one"
+    assert example.key == "group_one"
     assert example.summary.startswith("The summary of the card")
     assert example.body.endswith("More text below.")
     assert example.code.startswith("import plotly")

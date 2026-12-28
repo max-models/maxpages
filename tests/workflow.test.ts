@@ -62,3 +62,38 @@ describe('smoke paths of the stable build', () => {
 		expect(run({ SMOKE_PATHS: 'numerics/index.html', STABLE: '', DEPLOY: 'false', REF: 'refs/pull/1/merge' }, ['index.html', 'numerics/index.html'])).toBe(0);
 	});
 });
+
+// A pull request into the dev branch runs only the notebooks it changes; the release and every
+// push build everything.
+describe('the light build of a pull request', () => {
+	const workflow = parse(readFileSync(join(dir, 'docs.yml'), 'utf8'));
+	const plan = workflow.jobs.plan.steps.find((step: any) => step.id === 'plan');
+	function run(env: Record<string, string>): Record<string, string> {
+		const output = join(mkdtempSync(join(tmpdir(), 'plan-')), 'output');
+		const defaults = {
+			DEPLOY: 'true', EVENT: 'pull_request', REF: 'refs/pull/1/merge', DEV: 'devel', STABLE: '',
+			BASE_REF: 'devel', FULL: 'false', FULL_SMOKE_PATHS: 'slow/index.html\n',
+			SMOKE_PATHS: 'a/index.html\na/1.png\na/a.ipynb\n', GITHUB_OUTPUT: output,
+		};
+		const result = spawnSync('bash', ['-e', '-c', plan.run], { env: { ...process.env, ...defaults, ...env }, encoding: 'utf8' });
+		expect(result.status, result.stderr).toBe(0);
+		return Object.fromEntries(readFileSync(output, 'utf8').trim().split('\n').map((line) => {
+			const at = line.indexOf('=');
+			return [line.slice(0, at), line.slice(at + 1).trim()];
+		}));
+	}
+	const all = 'a/index.html a/1.png a/a.ipynb slow/index.html';
+
+	it('is used for the dev branch and stacked pull requests, and checks only the pages', () => {
+		for (const BASE_REF of ['devel', 'some-branch']) {
+			expect(run({ BASE_REF })).toMatchObject({ light: 'true', deploy: 'false', 'smoke-paths': 'a/index.html' });
+		}
+	});
+
+	it('is not used for the release branch, a push or full: true', () => {
+		expect(run({ BASE_REF: 'main' })).toMatchObject({ light: 'false', 'smoke-paths': all });
+		expect(run({ BASE_REF: 'release', STABLE: 'release' })).toMatchObject({ light: 'false' });
+		expect(run({ FULL: 'true' })).toMatchObject({ light: 'false', 'smoke-paths': all });
+		expect(run({ EVENT: 'push', BASE_REF: '', REF: 'refs/heads/devel' })).toMatchObject({ light: 'false', deploy: 'true', 'smoke-paths': all });
+	});
+});

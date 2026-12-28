@@ -73,6 +73,7 @@ function plain(text: string): string {
  */
 export function ledeOf(description: string | undefined, body: string | undefined): string | undefined {
 	if (!description || !body?.trim()) return undefined;
+	if (/<(Notebook|Gallery)Header /.test(body.slice(0, 2000))) return undefined;
 	const start = plain(description).slice(0, 80);
 	return start.length > 0 && plain(body.slice(0, 2000)).includes(start) ? undefined : description;
 }

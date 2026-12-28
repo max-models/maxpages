@@ -7,6 +7,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { StarlightPlugin } from '@astrojs/starlight/types';
 import type { ViteUserConfig } from 'astro';
+import type { Home, Showcase } from './catalog.ts';
 import type { Citation, License } from './citation.ts';
 import { menuEntries, PROJECTS_URL, type MenuEntry, type Project } from './project-menu.ts';
 import { projects as defaultProjects } from './projects.ts';
@@ -88,6 +89,10 @@ export interface ThemeOptions {
 	 * only in a build, and only the indexes that load (see lib/search-sites.ts).
 	 */
 	searchProjects?: boolean;
+	/** The showcase: its page `<base>/showcase/` (unless the site has its own) and first link in the header. */
+	showcase?: Showcase;
+	/** The wall of figures and the topics of the home page (lib/catalog.ts; `defineDocs` reads both). */
+	home?: Home;
 }
 
 /** What `virtual:maxpages/config` exports. */
@@ -116,6 +121,8 @@ export interface ThemeConfig {
 	math: { macros: Record<string, string> };
 	/** The colours of a first visit (components/ThemeProvider.astro). */
 	colorScheme: 'light' | 'auto';
+	showcase: Showcase | null;
+	home: Home | null;
 }
 
 const VIRTUAL_ID = 'virtual:maxpages/config';
@@ -138,6 +145,14 @@ function viteConfigModule(config: ThemeConfig): NonNullable<ViteUserConfig['plug
 	};
 }
 
+/** The showcase before everything else in the header, wherever the site had it. */
+function withShowcaseLink(nav: NavLink[], showcase: Showcase | undefined): NavLink[] {
+	if (!showcase) return nav;
+	const own = nav.find((link) => sectionOf(link.link) === '/showcase/');
+	const link = own ?? { label: 'Showcase', link: '/showcase/', description: showcase.description || undefined };
+	return [link, ...nav.filter((other) => other !== own)];
+}
+
 export function themeConfig(options: ThemeOptions): ThemeConfig {
 	const [owner, repo] = options.repository.split('/');
 	const source = resolveSource(options.source, options.repository);
@@ -147,7 +162,7 @@ export function themeConfig(options: ThemeOptions): ThemeConfig {
 		source,
 		github,
 		branch: options.branch ?? 'devel',
-		nav: (options.nav ?? []).map((link) => ({ ...link, section: link.section ?? sectionOf(link.link) })),
+		nav: withShowcaseLink(options.nav ?? [], options.showcase).map((link) => ({ ...link, section: link.section ?? sectionOf(link.link) })),
 		versions: options.versions ?? null,
 		launch: options.launch ?? [],
 		projects: options.projects === false ? [] : menuEntries(options.projects ?? defaultProjects, owner, repo),
@@ -160,7 +175,16 @@ export function themeConfig(options: ThemeOptions): ThemeConfig {
 		site: { title: '', description: '' },
 		math: { macros: options.math?.macros ?? {} },
 		colorScheme: options.colorScheme ?? 'light',
+		showcase: options.showcase ?? null,
+		home: options.home ?? null,
 	};
+}
+
+/** Whether the site's content has a page of that name itself. */
+function ownPage(srcDir: URL, name: string): boolean {
+	return [`${name}.md`, `${name}.mdx`, `${name}/index.md`, `${name}/index.mdx`].some((file) =>
+		existsSync(fileURLToPath(new URL(`content/docs/${file}`, srcDir)))
+	);
 }
 
 export default function theme(options: ThemeOptions): StarlightPlugin {
@@ -291,6 +315,9 @@ export default function theme(options: ThemeOptions): StarlightPlugin {
 							updateAstroConfig({ vite: { plugins: [viteConfigModule(config)] } });
 							if (shareImage) {
 								injectRoute({ pattern: '/og.png', entrypoint: '@max-models/maxpages/routes/og.png.ts', prerender: true });
+							}
+							if (config.showcase && !ownPage(astro.srcDir, 'showcase')) {
+								injectRoute({ pattern: '/showcase', entrypoint: '@max-models/maxpages/routes/showcase.astro', prerender: true });
 							}
 							if (config.citation) {
 								injectRoute({ pattern: '/cite', entrypoint: '@max-models/maxpages/routes/cite.astro', prerender: true });
