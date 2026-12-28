@@ -24,7 +24,7 @@ LOOP = 6000  # milliseconds for the whole film, within FRAME_TIMES per frame
 FRAME_TIMES = (60, 160)
 BYTES = 700_000  # above it the film is written again in a lower quality
 OVERSAMPLE = 2
-VERSION = "2"  # part of the cache key: raise it when the drawing changes
+VERSION = "3"  # part of the cache key: raise it when the drawing changes
 
 
 @dataclass
@@ -35,6 +35,7 @@ class Film:
     poster: bytes
     aspect: float
     ground: str  # the mean colour of its edges, for the space beside it
+    whole: bool = False  # a drawn plot with its axes, which a card must not crop
 
     def write(self, directory: Path, url: str) -> dict:
         """Write ``film.webp`` and ``film-still.webp`` into ``directory``; the thumbnail of a card."""
@@ -47,6 +48,7 @@ class Film:
             "poster": f"{url}/film-still.webp",
             "aspect": round(self.aspect, 3),
             "ground": self.ground,
+            "whole": self.whole,
         }
 
 
@@ -332,7 +334,9 @@ def draw_gif(data: bytes) -> Film:
             picture = frame.convert("RGB")
             picture.thumbnail((SIZE, SIZE), Image.Resampling.LANCZOS)
             pictures.append(picture)
-    return _encode(pictures, still=2 * len(pictures) // 3)
+    drawn = _encode(pictures, still=2 * len(pictures) // 3)
+    drawn.whole = True
+    return drawn
 
 
 def _cached(draw, source: Any, content: bytes, cache: Path | None) -> Film | None:
@@ -357,7 +361,7 @@ def _cached(draw, source: Any, content: bytes, cache: Path | None) -> Film | Non
         if film:
             (cache / f"{key}.webp").write_bytes(film.webp)
             (cache / f"{key}-still.webp").write_bytes(film.poster)
-        info = {"aspect": film.aspect, "ground": film.ground} if film else None
+        info = {"aspect": film.aspect, "ground": film.ground, "whole": film.whole} if film else None
         stored.write_text(json.dumps(info))
     return film
 

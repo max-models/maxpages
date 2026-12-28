@@ -212,6 +212,8 @@ tutorials/
 - In the sidebar, `{ autogenerate: { directory: 'examples' } }` becomes the index, the pages without a
   category and a group per category. Nothing changes for a section without folders. Hand-written pages in
   the section stay, after the groups.
+- A top group of the sidebar with eight entries or more starts closed, unless the page is in it.
+- The text of a card is the first sentences of the page, up to about 150 characters: the first sentence should say what the page shows.
 - Order, labels and descriptions come from `groups` in `docs/package.json`, keyed by the folder;
   folders not named there follow alphabetically, labelled after the folder:
 
@@ -229,7 +231,7 @@ tutorials/
 The picture of a card is the notebook's first film, else its first figure. A film is a Plotly figure
 with frames or a GIF; the converter draws it into a small looping WebP (`tools/film.py`: heatmaps, lines
 and markers in one plane plot, a few hundred kB instead of the tens of MB of the figure) and a still.
-Another film (3-D, several subplots) shows its first frame. To choose the picture, tag a cell
+Another film (3-D, several subplots) shows its first frame. A page without any figure gets a drawn pattern. To choose the picture, tag a cell
 `thumbnail`: its output is used, also with `remove-cell`. The films stand still for readers who prefer
 reduced motion, and **Pause films** stops them. Drawing needs NumPy and Pillow in the project's Python
 (matplotlib brings both).

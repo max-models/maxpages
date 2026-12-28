@@ -109,6 +109,7 @@ def test_gif_and_cache(tmp_path, monkeypatch):
     colours = [Image.new("RGB", (1000, 500), color) for color in ("red", "green", "blue")]
     colours[0].save(buffer, "GIF", save_all=True, append_images=colours[1:])
     first = film.film_of_gif(buffer.getvalue(), tmp_path)
+    assert first.whole and not film.draw_plotly(figure()).whole
     assert first.aspect == 2 and len(pictures(first.webp)) == 3
     monkeypatch.setattr(film, "draw_gif", None)  # the second time comes from the cache
     assert film.film_of_gif(buffer.getvalue(), tmp_path) == first

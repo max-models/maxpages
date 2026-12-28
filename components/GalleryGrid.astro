@@ -15,10 +15,12 @@ export interface Props {
 	groups?: Group[];
 	/** Show the filter box. Default true. */
 	filter?: boolean;
+	/** Fewer and larger cards in a row, for films. */
+	large?: boolean;
 	/** Placeholder of the filter box. */
 	filterLabel?: string;
 }
-const { items, groups: info = [], filter = true, filterLabel = 'Filter examples…' } = Astro.props;
+const { items, groups: info = [], filter = true, large = false, filterLabel = 'Filter examples…' } = Astro.props;
 const groups = [...new Set(items.map((item) => item.group))].map((group) => ({
 	name: group,
 	id: groupId(group),
@@ -30,7 +32,7 @@ const hasFilms = items.some((item) => item.thumbnail?.kind === 'film');
 const total = items.length;
 ---
 
-<div class="gallery not-content">
+<div class:list={['gallery', 'not-content', { large }]}>
 	<div class="gallery-bar">
 		{
 			named.length > 2 && (
@@ -76,7 +78,7 @@ const total = items.length;
 					{group.items.map((item) => (
 						<li data-gallery-item data-text={`${item.title} ${item.summary} ${item.group}`.toLowerCase()}>
 							<a class="gallery-card" href={withBase(item.href)}>
-								<CardPicture thumbnail={item.thumbnail} placeholder={item.placeholder} />
+								<CardPicture thumbnail={item.thumbnail} placeholder={item.placeholder} seed={item.title} />
 								<div class="gallery-text">
 									<h3>{item.title}</h3>
 									<p>{item.summary}</p>
@@ -203,6 +205,9 @@ const total = items.length;
 		padding: 0;
 		list-style: none;
 	}
+	.large .gallery-grid {
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+	}
 	.gallery-grid > li[hidden],
 	.gallery-group[hidden] {
 		display: none;
@@ -236,7 +241,7 @@ const total = items.length;
 	}
 	.gallery-text p {
 		display: -webkit-box;
-		-webkit-line-clamp: 3;
+		-webkit-line-clamp: 5;
 		-webkit-box-orient: vertical;
 		overflow: hidden;
 		margin: 0;

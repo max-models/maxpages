@@ -102,19 +102,19 @@ const backgrounds = background ? ('dark' in background ? [background.dark, backg
 				</ul>
 			)
 		}
-		{
-			install && (
-				<div class="install">
-					<code>
-						<span class="prompt" aria-hidden="true">$</span> {install}
-					</code>
-					<button type="button" data-copy={install} aria-label="Copy the command">
-						Copy
-					</button>
-				</div>
-			)
-		}
 	</div>
+	{
+		install && (
+			<div class="install">
+				<code>
+					<span class="prompt" aria-hidden="true">$</span> {install}
+				</code>
+				<button type="button" data-copy={install} aria-label="Copy the command">
+					Copy
+				</button>
+			</div>
+		)
+	}
 	{
 		background !== false && (
 			<div class="picture" aria-hidden="true">
@@ -253,6 +253,7 @@ const backgrounds = background ? ('dark' in background ? [background.dark, backg
 
 	.install {
 		display: flex;
+		justify-self: start;
 		align-items: center;
 		gap: 0.75rem;
 		max-width: 100%;
@@ -338,8 +339,22 @@ const backgrounds = background ? ('dark' in background ? [background.dark, backg
 		.hero:has(> .picture, > .side) {
 			grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
 		}
+		/* the command below the text, both beside the picture */
+		.hero:has(> .picture, > .side) > .install {
+			grid-area: 2 / 1;
+		}
+		.hero > :is(.picture, .side) {
+			grid-area: 1 / 2 / span 2;
+		}
 		.picture {
 			height: 13rem;
+		}
+	}
+	/* without a picture the command stands at the end of the title block, so the films start higher */
+	@media (min-width: 72rem) {
+		.hero:not(:has(> .picture, > .side)) {
+			grid-template-columns: minmax(0, 1fr) auto;
+			align-items: end;
 		}
 	}
 </style>

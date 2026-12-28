@@ -36,6 +36,7 @@ interface SidebarLink {
 interface SidebarGroup {
 	type: 'group';
 	label: string;
+	collapsed?: boolean;
 	entries: SidebarEntry[];
 }
 type SidebarEntry = SidebarLink | SidebarGroup;
@@ -53,6 +54,17 @@ export function breadcrumb(sidebar: SidebarEntry[]): string[] {
 
 function containsCurrent(entries: SidebarEntry[]): boolean {
 	return entries.some((entry) => (entry.type === 'link' ? entry.isCurrent : containsCurrent(entry.entries)));
+}
+
+/** The number of entries from which a top group of the sidebar starts closed. */
+export const LONG_GROUP = 8;
+
+/**
+ * The sidebar with its long top groups closed, so that every section is in view on one screen.
+ * Starlight opens the group of the current page anyway.
+ */
+export function closeLongGroups<T extends SidebarEntry>(sidebar: T[]): T[] {
+	return sidebar.map((entry) => (entry.type === 'group' && entry.entries.length >= LONG_GROUP ? { ...entry, collapsed: true } : entry));
 }
 
 function plain(text: string): string {

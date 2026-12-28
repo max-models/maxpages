@@ -152,6 +152,14 @@ const hasFilms = home.items.some((item) => item.thumbnail?.kind === 'film');
 	.wall.lead > li:first-child .summary {
 		display: block;
 	}
+	/* on a phone, no hole beside the last film of an odd row */
+	@media (max-width: 39.99rem) {
+		.wall.lead > li:last-child:nth-child(even),
+		.wall:not(.lead) > li:last-child:nth-child(odd) {
+			grid-column: 1 / -1;
+			--card-aspect: 2 / 1;
+		}
+	}
 	.topics {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
