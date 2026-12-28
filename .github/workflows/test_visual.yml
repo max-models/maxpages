@@ -46,6 +46,8 @@ jobs:
           npm run gallery -w example/docs -- execute
 
       - name: Build the example site
+        env:
+          DOCS_SEARCH_PROJECTS: "false"
         run: npm run build
 
       - name: Check the types of the example site

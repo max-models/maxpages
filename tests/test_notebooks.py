@@ -8,6 +8,7 @@ from __future__ import annotations
 import base64
 import importlib.util
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -400,6 +401,8 @@ def test_list_changed(project, monkeypatch, capsys):
     v4 = nbformat.v4
     for name in ("same", "edited", "deleted"):
         write_notebook(project / "guides" / f"{name}.ipynb", [v4.new_code_cell("1")])
+    write_notebook(project / "guides" / "moved.ipynb", [v4.new_code_cell("3")])
+    write_notebook(project / "guides" / "moved_edited.ipynb", [v4.new_code_cell("4")])
     git("init", "-q")
     git("add", ".")
     git("commit", "-qm", "base")
@@ -407,12 +410,35 @@ def test_list_changed(project, monkeypatch, capsys):
     (project / "guides" / "sub").mkdir()
     write_notebook(project / "guides" / "sub" / "A new.ipynb", [v4.new_code_cell("1")])
     (project / "guides" / "deleted.ipynb").unlink()
+    (project / "guides" / "moved.ipynb").rename(project / "guides/sub/moved.ipynb")
+    (project / "guides" / "moved_edited.ipynb").unlink()
+    write_notebook(project / "guides/sub/moved_edited.ipynb", [v4.new_code_cell("5")])
     git("add", ".")
     git("commit", "-qm", "change")
     run(project, "list", "--changed", "HEAD^1", monkeypatch=monkeypatch)
-    assert json.loads(capsys.readouterr().out) == ["a-new", "edited"]
+    assert json.loads(capsys.readouterr().out) == [
+        "a-new",
+        "edited",
+        "moved-edited",
+    ]
     run(project, "list", "--changed", "HEAD", monkeypatch=monkeypatch)
     assert json.loads(capsys.readouterr().out) == []
+
+
+def test_list_stale(project, monkeypatch, capsys):
+    v4 = nbformat.v4
+    guides, runs = project / "guides", project / "runs"
+    runs.mkdir()
+    for name in ("run", "edited", "failed", "never"):
+        write_notebook(guides / f"{name}.ipynb", [v4.new_code_cell("1")])
+        if name != "never":
+            shutil.copy(guides / f"{name}.ipynb", runs)
+    (runs / "failed.error").write_text("ValueError")
+    write_notebook(guides / "edited.ipynb", [v4.new_code_cell("2")])
+    run(project, "list", "--stale", str(runs), monkeypatch=monkeypatch)
+    assert json.loads(capsys.readouterr().out) == ["edited", "failed", "never"]
+    run(project, "list", "--stale", str(project / "none"), monkeypatch=monkeypatch)
+    assert len(json.loads(capsys.readouterr().out)) == 4
 
 
 def test_execute_only(project, monkeypatch):

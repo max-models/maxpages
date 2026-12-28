@@ -712,14 +712,28 @@ PyVista scenes), `pre-notebooks` (shell commands before the notebooks and galler
 compiling kernels), `pre-build` (shell commands before the build, e.g.
 tree-d-3d's examples), `smoke-paths`, `deploy`, `deploy-branch` (default `devel`), `stable-branch`,
 `python-version`, `node-version`, `project-dir`, `npm-lockfile`, `pyodide` (build the wheels of the
-[live demos](#live-demos)), `full`, `full-pre-build`, `full-smoke-paths`.
+[live demos](#live-demos)), `full`, `nightly`, `full-pre-build`, `full-smoke-paths`.
 
 A pull request into any branch but the release branch gets a light build. It runs only the
 notebooks that the pull request changes, and the pages of the others have no outputs. It checks
 only the `.html` files of `smoke-paths`. Put examples that take minutes in `full-pre-build`, which
 a light build skips, and their pages in `full-smoke-paths`. Pushes and pull requests into the
 release branch build everything, and so does every pull request with `full: true`. A light build
-does not notice a change of the package that breaks a notebook: the push to `devel` does.
+does not notice a change of the package that breaks a notebook: the push to `devel` does. A
+notebook that only moves to another folder does not run.
+
+With `nightly: true` and a schedule in the caller, a push to `devel` is short too. It runs only the
+notebooks whose cells have changed, and shows the others with the outputs of their last run. The
+scheduled run runs all of them:
+
+```yaml
+on:
+  push: { branches: ["main", "devel"] }
+  pull_request:
+  schedule:
+    - cron: "47 1 * * *"
+  workflow_dispatch:
+```
 
 With `stable-branch: main`, a push to `main` or `devel` builds both branches and deploys the
 release at `<owner>.github.io/<repo>/` and `devel` at `<repo>/dev/`. The header then has a
