@@ -186,3 +186,12 @@ export function between(a: number[], b: number[], part: number): [number, number
 	const start = a[0] + share * (b[0] - a[0]);
 	return [start, start + size];
 }
+
+/**
+ * Where the edges of a view (left, right, bottom, top) lie in a field, 0 and 1 being the field's own
+ * edges. The GPU has seven digits, too few for the coordinates deep in a zoom: they stay here.
+ */
+export function spanOf(view: number[], extent: number[]): [number, number, number, number] {
+	const share = (value: number, axis: number) => (value - extent[axis]) / (extent[axis + 1] - extent[axis]);
+	return [share(view[0], 0), share(view[1], 0), share(view[2], 2), share(view[3], 2)];
+}
