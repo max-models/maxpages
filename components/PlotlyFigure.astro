@@ -100,6 +100,7 @@ const macros = Object.keys(config.math?.macros ?? {}).length ? JSON.stringify(co
 	import { captionParts, formulaOf, hasMath, mathjaxConfig } from '../lib/mathjax.ts';
 	import { cartesian, csvOf, tableOf } from '../lib/figure-data.ts';
 	import { steadyHeatmaps } from '../lib/steady-images.ts';
+	import { filmOf } from '../lib/film-data.ts';
 
 	// a poster that the build did not write should not leave an empty image in the page
 	for (const poster of document.querySelectorAll<HTMLImageElement>('.plotly-poster')) {
@@ -321,6 +322,14 @@ const macros = Object.keys(config.math?.macros ?? {}).length ? JSON.stringify(co
 		caption.replaceChildren(...lines);
 	}
 
+	// The title of a film while it moves, written over plotly.js's (a formula waits until it rests).
+	function showTitle(plot: HTMLElement, text: string) {
+		if (hasMath({ layout: { title: { text } } }) || /[<&]/.test(text)) return;
+		const caption = plot.previousElementSibling?.querySelector('.plotly-caption-title');
+		const title = caption ?? plot.querySelector('.gtitle');
+		if (title) title.textContent = text;
+	}
+
 	const SVG = 'http://www.w3.org/2000/svg';
 	const first = (value: unknown) => (Array.isArray(value) ? value[0] : value);
 
@@ -370,7 +379,8 @@ const macros = Object.keys(config.math?.macros ?? {}).length ? JSON.stringify(co
 	function syncLegend(item: (typeof rendered)[number]) {
 		const { element: plot, figure, thumbnail, Plotly, hidden } = item;
 		const { title, entries } = !thumbnail && compact.matches ? legendEntries(figure) : { title: '', entries: [] };
-		let legend = plot.nextElementSibling as HTMLElement | null;
+		const below = plot.nextElementSibling as HTMLElement | null; // the legend, or a film's controls
+		let legend = below?.classList.contains('plotly-legend') ? below : null;
 		if (!entries.length) return legend?.remove();
 		if (!legend) {
 			legend = document.createElement('div');
@@ -512,11 +522,15 @@ const macros = Object.keys(config.math?.macros ?? {}).length ? JSON.stringify(co
 	async function render(element: HTMLElement, given?: Figure) {
 		const thumbnail = element.hasAttribute('data-thumbnail');
 		try {
-			const [figure, module] = await Promise.all([
+			const [fetched, module] = await Promise.all([
 				given ?? fetchFigure(element.dataset.plotly!),
 				// @ts-ignore: plotly.js ships no types
 				import('plotly.js-dist-min'),
 			]);
+			// an animation of heatmaps is played by lib/film.ts, and plotly.js draws its still frames
+			const film = !thumbnail && !given ? filmOf(fetched) : null;
+			const player = film && (await import('../lib/film.ts')).FilmPlayer.create(film);
+			const figure = player ? player.figure : fetched;
 			// a thumbnail shows no labels: no MathJax for it
 			if (!thumbnail && hasMath(figure)) {
 				await loadMathJax(JSON.parse(element.dataset.mathMacros ?? '{}')).catch(() => null); // without it, the labels as written
@@ -550,6 +564,14 @@ const macros = Object.keys(config.math?.macros ?? {}).length ? JSON.stringify(co
 			if (hasMath(figure)) await Plotly.redraw(plot);
 			const item = { element: plot, figure, thumbnail, Plotly, hidden: new Set<number>() };
 			rendered.push(item);
+			player?.attach({
+				plot,
+				draw: (still) => {
+					item.figure = still;
+					return refresh(item);
+				},
+				title: (text) => showTitle(plot, text),
+			});
 			syncLegend(item);
 			addActions(item);
 			element.classList.add('is-drawn');
@@ -731,6 +753,57 @@ const macros = Object.keys(config.math?.macros ?? {}).length ? JSON.stringify(co
 		width: 1.5rem;
 		height: 0.75rem;
 		overflow: visible;
+	}
+	/* a film (lib/film.ts): the canvases lie behind plotly.js's axes, and show only while it moves,
+	   when plotly.js's own fields and lines, which rest at another frame, are hidden */
+	.plotly-figure :global(.plotly-film) {
+		position: absolute;
+		inset: 0 auto auto 0;
+		margin: 0;
+		max-width: none;
+		visibility: hidden;
+		pointer-events: none;
+	}
+	.plotly-figure :global(.is-moving .plotly-film) {
+		visibility: visible;
+	}
+	.plotly-figure :global(.is-moving :is(.heatmaplayer, .steady-backdrop, .plotly-film-line, .bglayer)),
+	.plotly-figure :global(.is-zooming.is-moving :is(.xaxislayer-above, .yaxislayer-above, .xaxislayer-below, .yaxislayer-below)) {
+		visibility: hidden;
+	}
+	.plotly-figure :global(.plotly-film-controls) {
+		display: flex;
+		flex: none;
+		align-items: center;
+		gap: 0.75rem;
+		padding: 0.25rem 0.5rem 0.5rem;
+		font-size: var(--sl-text-sm);
+	}
+	.plotly-figure :global(.plotly-film-controls > *) {
+		margin: 0;
+	}
+	.plotly-figure :global(.plotly-film-controls button) {
+		flex: none;
+		width: 2.75rem;
+		height: 2.25rem;
+		border: 1px solid var(--sl-color-hairline-light);
+		border-radius: var(--mm-radius);
+		background: transparent;
+		color: var(--sl-color-text);
+		cursor: pointer;
+	}
+	.plotly-figure :global(.plotly-film-controls input) {
+		flex: 1 1 auto;
+		min-width: 0;
+		height: 2.25rem;
+		accent-color: var(--sl-color-text-accent);
+		cursor: pointer;
+	}
+	.plotly-figure :global(.plotly-film-controls output) {
+		flex: none;
+		min-width: 6rem;
+		text-align: end;
+		font-variant-numeric: tabular-nums;
 	}
 	.plotly-poster {
 		flex: 1 1 auto;
