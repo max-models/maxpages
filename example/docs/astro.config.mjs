@@ -45,6 +45,8 @@ export default defineDocs({
 	],
 	// run the tutorials in Colab or Binder from their pages
 	launch: ['colab', 'binder'],
+	// the visual tests build without the indexes of the other sites, which change when one is deployed
+	searchProjects: process.env.DOCS_SEARCH_PROJECTS !== 'false',
 	// the method cards of example_pkg: a Numerics section on their API pages and /numerics/
 	methodcard: { pages: true, labels: { 'example_pkg.schemes': 'Time steps' } },
 	// \vect{E} in every page's math

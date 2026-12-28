@@ -72,7 +72,7 @@ describe('the light build of a pull request', () => {
 		const output = join(mkdtempSync(join(tmpdir(), 'plan-')), 'output');
 		const defaults = {
 			DEPLOY: 'true', EVENT: 'pull_request', REF: 'refs/pull/1/merge', DEV: 'devel', STABLE: '',
-			BASE_REF: 'devel', FULL: 'false', FULL_SMOKE_PATHS: 'slow/index.html\n',
+			BASE_REF: 'devel', FULL: 'false', NIGHTLY: 'false', FULL_SMOKE_PATHS: 'slow/index.html\n',
 			SMOKE_PATHS: 'a/index.html\na/1.png\na/a.ipynb\n', GITHUB_OUTPUT: output,
 		};
 		const result = spawnSync('bash', ['-e', '-c', plan.run], { env: { ...process.env, ...defaults, ...env }, encoding: 'utf8' });
@@ -95,5 +95,15 @@ describe('the light build of a pull request', () => {
 		expect(run({ BASE_REF: 'release', STABLE: 'release' })).toMatchObject({ light: 'false' });
 		expect(run({ FULL: 'true' })).toMatchObject({ light: 'false', 'smoke-paths': all });
 		expect(run({ EVENT: 'push', BASE_REF: '', REF: 'refs/heads/devel' })).toMatchObject({ light: 'false', deploy: 'true', 'smoke-paths': all });
+	});
+
+	it('reuses the runs of a push to the dev branch only where a schedule runs all of them', () => {
+		const push = { EVENT: 'push', BASE_REF: '', REF: 'refs/heads/devel', NIGHTLY: 'true' };
+		expect(run(push)).toMatchObject({ reuse: 'true', light: 'false', deploy: 'true', 'smoke-paths': all });
+		expect(run({ ...push, EVENT: 'workflow_dispatch' })).toMatchObject({ reuse: 'true' });
+		expect(run({ ...push, EVENT: 'schedule' })).toMatchObject({ reuse: 'false', deploy: 'true' });
+		expect(run({ ...push, NIGHTLY: 'false' })).toMatchObject({ reuse: 'false' });
+		expect(run({ ...push, REF: 'refs/heads/main', STABLE: 'main' })).toMatchObject({ reuse: 'false', deploy: 'true' });
+		expect(run({ NIGHTLY: 'true' })).toMatchObject({ reuse: 'false', light: 'true' });
 	});
 });

@@ -10,6 +10,8 @@ on:
     branches: ["main", "devel"]
   # any base: a stacked pull request targets the branch below it
   pull_request:
+  schedule:
+    - cron: "17 1 * * *" # runs every notebook, a push to devel only the changed ones
   workflow_dispatch:
 
 permissions:
@@ -28,6 +30,7 @@ jobs:
       project-dir: example
       # its pull requests test the theme on every page
       full: true
+      nightly: true
       # the theme of this checkout, not a release
       theme-ref: ""
       npm-lockfile: package-lock.json
