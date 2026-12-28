@@ -8,6 +8,7 @@ from __future__ import annotations
 import base64
 import importlib.util
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -389,6 +390,29 @@ def test_list(project, monkeypatch, capsys):
         write_notebook(project / "guides" / f"{name}.ipynb", [v4.new_code_cell("1")])
     run(project, "list", monkeypatch=monkeypatch)
     assert json.loads(capsys.readouterr().out) == ["index", "a-first", "b-second"]
+
+
+def test_list_changed(project, monkeypatch, capsys):
+    def git(*argv: str) -> None:
+        identity = ["-c", "user.name=test", "-c", "user.email=test@example.com"]
+        subprocess.run(["git", "-C", project, *identity, *argv], check=True)
+
+    v4 = nbformat.v4
+    for name in ("same", "edited", "deleted"):
+        write_notebook(project / "guides" / f"{name}.ipynb", [v4.new_code_cell("1")])
+    git("init", "-q")
+    git("add", ".")
+    git("commit", "-qm", "base")
+    write_notebook(project / "guides" / "edited.ipynb", [v4.new_code_cell("2")])
+    (project / "guides" / "sub").mkdir()
+    write_notebook(project / "guides" / "sub" / "A new.ipynb", [v4.new_code_cell("1")])
+    (project / "guides" / "deleted.ipynb").unlink()
+    git("add", ".")
+    git("commit", "-qm", "change")
+    run(project, "list", "--changed", "HEAD^1", monkeypatch=monkeypatch)
+    assert json.loads(capsys.readouterr().out) == ["a-new", "edited"]
+    run(project, "list", "--changed", "HEAD", monkeypatch=monkeypatch)
+    assert json.loads(capsys.readouterr().out) == []
 
 
 def test_execute_only(project, monkeypatch):

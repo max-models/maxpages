@@ -655,7 +655,14 @@ PyVista scenes), `pre-notebooks` (shell commands before the notebooks and galler
 compiling kernels), `pre-build` (shell commands before the build, e.g.
 tree-d-3d's examples), `smoke-paths`, `deploy`, `deploy-branch` (default `devel`), `stable-branch`,
 `python-version`, `node-version`, `project-dir`, `npm-lockfile`, `pyodide` (build the wheels of the
-[live demos](#live-demos)).
+[live demos](#live-demos)), `full`, `full-pre-build`, `full-smoke-paths`.
+
+A pull request into any branch but the release branch gets a light build. It runs only the
+notebooks that the pull request changes, and the pages of the others have no outputs. It checks
+only the `.html` files of `smoke-paths`. Put examples that take minutes in `full-pre-build`, which
+a light build skips, and their pages in `full-smoke-paths`. Pushes and pull requests into the
+release branch build everything, and so does every pull request with `full: true`. A light build
+does not notice a change of the package that breaks a notebook: the push to `devel` does.
 
 With `stable-branch: main`, a push to `main` or `devel` builds both branches and deploys the
 release at `<owner>.github.io/<repo>/` and `devel` at `<repo>/dev/`. The header then has a
