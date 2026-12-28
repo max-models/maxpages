@@ -24,8 +24,10 @@ Settings, from the ``"starlight-gallery"`` entry of ``docs/package.json`` (paths
 
 ``source``       the script directory (default ``../examples``). Scripts in its subdirectories are
                  included too, with pages named after the script alone (the slugs must be unique);
-                 each subdirectory is a heading of the gallery grid. Files starting with ``_`` or
+                 each subdirectory is a category of the gallery grid and of the sidebar, and those in
+                 ``showcase/`` make the showcase (see catalog.py). Files starting with ``_`` or
                  ``.`` are skipped, and so is ``__init__.py``.
+``groups``       the order, labels and descriptions of the categories (see catalog.py)
 ``section``      the URL and content directory of the pages (default: the name of ``source``)
 ``title``        the title of the gallery page (default "Gallery")
 ``description``  the description of the gallery page; ``README.md`` in ``source`` (if any) is the
@@ -47,8 +49,10 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+import catalog
+import film as films
 import notebooks as nb_tool
-from notebooks import PACKAGE, _description, _plain, _yaml_string, sanitize_markdown
+from notebooks import PACKAGE, _description, _yaml_string, sanitize_markdown
 
 RUNNER = Path(__file__).resolve().with_name("gallery_runner.py")
 
@@ -82,6 +86,7 @@ def load_settings(args: argparse.Namespace) -> GallerySettings:
         mpi_ranks=1,
         title=args.title or config.get("title", defaults["title"].default),
         description=config.get("description", defaults["description"].default),
+        groups=config.get("groups", {}),
     )
 
 
@@ -89,7 +94,7 @@ def load_settings(args: argparse.Namespace) -> GallerySettings:
 class Example:
     path: Path
     slug: str
-    group: str
+    key: str  # its category, see catalog.py
     title: str
     summary: str
     body: str
@@ -116,7 +121,7 @@ def parse_example(settings: GallerySettings, path: Path) -> Example:
     return Example(
         path=path,
         slug=nb_tool.slug_of(path),
-        group=nb_tool.group_of(settings.source, path),
+        key=catalog.group_key(settings.source, path),
         title=title,
         summary=_description(rest) or title,
         body=rest,
@@ -141,8 +146,9 @@ def examples(settings: GallerySettings) -> list[Example]:
             sys.exit(
                 f"[gallery] {other} and {example.path} would both be the page {example.slug}"
             )
-    # ungrouped first, then the groups alphabetically; by file name within each
-    return sorted(found, key=lambda e: (e.group != "", e.group, e.path.name))
+    # by category, by file name within each
+    by_group = catalog.sort_key(settings.groups)
+    return sorted(found, key=lambda e: (by_group(e.key), e.path.name))
 
 
 # Execution ------------------------------------------------------------------------------- #
@@ -233,6 +239,7 @@ def convert_example(settings: GallerySettings, example: Example, order: int) -> 
     shutil.copy2(example.path, public / example.path.name)
     base = f"/{settings.section}/{example.slug}"
     assets = []
+    film = None
     for figure in figures:
         asset = {"kind": figure["kind"], "src": f"{base}/{figure['file']}"}
         for name in (figure["file"], figure.get("dark")):
@@ -241,6 +248,9 @@ def convert_example(settings: GallerySettings, example: Example, order: int) -> 
         if figure.get("dark") and (outdir / figure["dark"]).exists():
             asset["dark"] = f"{base}/{figure['dark']}"
         assets.append(asset)
+        if figure["kind"] == "plotly" and film is None:
+            spec = json.loads((outdir / figure["file"]).read_text())
+            film = films.film_of_plotly(spec, settings.films)
 
     parts = []
     if example.body:
@@ -297,8 +307,9 @@ def convert_example(settings: GallerySettings, example: Example, order: int) -> 
         "title": example.title,
         "summary": example.summary,
         "href": f"{base}/",
-        "group": example.group,
-        "thumbnail": assets[0] if assets else None,
+        "group": catalog.label_of(example.key, settings.groups),
+        "key": example.key,
+        "thumbnail": film.write(public, base) if film else assets[0] if assets else None,
     }
 
 
@@ -322,7 +333,8 @@ def write_index(settings: GallerySettings, cards: list[dict]) -> None:
         + "\n\n"
         + f"import GalleryGrid from '{PACKAGE}/components/GalleryGrid.astro';\n\n"
         + (intro + "\n\n" if intro else f"{settings.description}\n\n")
-        + f"<GalleryGrid items={{{json.dumps(cards, ensure_ascii=False)}}} />\n"
+        + nb_tool.grid_component(cards, settings.groups)
+        + "\n"
     )
     (settings.content / "index.mdx").write_text(text)
 
@@ -353,6 +365,7 @@ def cmd_convert(settings: GallerySettings, args: argparse.Namespace) -> None:
             f"[gallery] {example.slug}: {state} -> {settings.section}/{example.slug}.mdx"
         )
     write_index(settings, cards)
+    catalog.write_catalog(settings.docs, settings.section, cards, settings.groups)
     for problem in problems:
         print(f"[gallery] warning: {problem}")
     if args.strict and problems:
@@ -362,6 +375,7 @@ def cmd_convert(settings: GallerySettings, args: argparse.Namespace) -> None:
 def cmd_clean(settings: GallerySettings, args: argparse.Namespace) -> None:
     shutil.rmtree(settings.cache, ignore_errors=True)
     shutil.rmtree(settings.public, ignore_errors=True)
+    catalog.catalog_file(settings.docs, settings.section).unlink(missing_ok=True)
     for page in settings.content.glob("*.mdx"):
         page.unlink()
 

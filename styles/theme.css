@@ -223,9 +223,9 @@ h1#_top,
 	}
 }
 
-/* the header picture of the hero spans the viewport (components/Hero.astro); no sideways scroll for it */
-:root[data-has-hero] main {
-	overflow-x: clip;
+/* pages of cards, and the home page with its wall, take more of a wide screen than running text does */
+:root[data-has-sidebar]:has(main :is(.gallery, .home)) {
+	--mm-content-max: 76rem;
 }
 
 /*
@@ -469,30 +469,7 @@ site-search > button[data-open-modal] kbd {
 	font-weight: 600;
 }
 
-/*
- * Home pages: the sections numbered like a paper's (01, 02, ...) and Starlight's cards as a ruled
- * list without boxes or icons.
- */
-:root[data-has-hero] .sl-markdown-content {
-	counter-reset: mm-section;
-}
-:root[data-has-hero] .sl-markdown-content h2 {
-	counter-increment: mm-section;
-}
-:root[data-has-hero] .sl-markdown-content h2::before {
-	content: counter(mm-section, decimal-leading-zero);
-	display: block;
-	margin-bottom: 0.25rem;
-	font-family: var(--__sl-font-mono);
-	font-size: var(--sl-text-sm);
-	font-weight: 400;
-	color: var(--sl-color-text-accent);
-}
-:root[data-has-hero] .sl-markdown-content > .sl-heading-wrapper:has(h2) {
-	margin-top: 3.5rem;
-	padding-top: 2rem;
-	border-top: 1px solid var(--sl-color-hairline);
-}
+/* Starlight's cards as a ruled list without boxes or icons */
 .card-grid {
 	column-gap: 2.5rem;
 	row-gap: 0;
@@ -589,7 +566,7 @@ site-search > button[data-open-modal] kbd {
 	.pyvista-caption,
 	.site-footer,
 	.back-to-top,
-	.hero .backdrop,
+	.hero .picture,
 	.hero .side,
 	.hero .actions,
 	.hero .install button,
