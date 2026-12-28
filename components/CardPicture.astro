@@ -1,18 +1,22 @@
 ---
 // The picture of a card (GalleryGrid, HomeWall): a looping film, an image, or a Plotly figure without its
-// controls. A film is an animated image, so it needs no script; a reader who prefers reduced motion gets
+// controls; a page without one gets streamlines like those of the home pages. A film is an animated image, so it needs no script; a reader who prefers reduced motion gets
 // its still, and FilmToggle swaps the two.
 import type { Card } from '../lib/catalog.ts';
 import { withBase } from '../utils/base';
+import { heroPattern } from '../lib/hero-pattern.ts';
 import PlotlyFigure from './PlotlyFigure.astro';
 
 interface Props {
 	thumbnail: Card['thumbnail'];
 	placeholder?: string;
+	/** Seeds the pattern of a page without a figure: its title. */
+	seed?: string;
 }
-const { thumbnail, placeholder = 'Figures will appear when the examples run in the build.' } = Astro.props;
+const { thumbnail, placeholder = '', seed = '' } = Astro.props;
 // a film fills the card, cropped to its middle; a very narrow or long one stands on the colour of its edges
-const fills = thumbnail?.kind === 'film' && thumbnail.aspect > 0.45 && thumbnail.aspect < 3.5;
+const fills = thumbnail?.kind === 'film' && !thumbnail.whole && thumbnail.aspect > 0.45 && thumbnail.aspect < 3.5;
+const pattern = thumbnail || placeholder ? undefined : heroPattern(seed, 320, 200);
 ---
 
 <div class="card-picture" style={thumbnail?.kind === 'film' ? `background: ${thumbnail.ground}` : undefined}>
@@ -37,7 +41,15 @@ const fills = thumbnail?.kind === 'film' && thumbnail.aspect > 0.45 && thumbnail
 	{thumbnail?.kind === 'png' && thumbnail.dark && (
 		<img src={withBase(thumbnail.dark)} alt="" loading="lazy" decoding="async" class="is-dark" />
 	)}
-	{!thumbnail && (
+	{pattern && (
+		<svg class="pattern" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+			{pattern.lines.map((line) => (
+				<path d={line.d} stroke-opacity={line.opacity} />
+			))}
+			<circle cx={pattern.circle.cx} cy={pattern.circle.cy} r={pattern.circle.r} />
+		</svg>
+	)}
+	{!thumbnail && !pattern && (
 		<span class="empty">
 			<svg class="wave" viewBox="0 0 32 20" aria-hidden="true">
 				<path d="M2 10c3-8 6-8 9 0s6 8 9 0 6-8 9 0" />
@@ -78,6 +90,12 @@ const fills = thumbnail?.kind === 'film' && thumbnail.aspect > 0.45 && thumbnail
 	:global([data-theme='dark']) img.has-dark,
 	:global([data-theme='light']) img.is-dark {
 		display: none;
+	}
+	.pattern {
+		width: 100%;
+		height: 100%;
+		fill: none;
+		stroke: color-mix(in srgb, var(--sl-color-accent) 60%, var(--sl-color-gray-4));
 	}
 	.empty {
 		display: flex;

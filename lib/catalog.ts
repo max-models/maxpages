@@ -16,8 +16,9 @@ type SidebarItem = Sidebar[number];
 export type Thumbnail =
 	| { kind: 'plotly'; src: string }
 	| { kind: 'png'; src: string; dark?: string }
-	/** A small looping film (tools/film.py): `poster` is a still, `ground` the colour of its edges. */
-	| { kind: 'film'; src: string; poster: string; aspect: number; ground: string };
+	/** A small looping film (tools/film.py): `poster` is a still, `ground` the colour of its
+	 *  edges, `whole` a plot with its axes, which is not cropped. */
+	| { kind: 'film'; src: string; poster: string; aspect: number; ground: string; whole?: boolean };
 
 /** A page of the catalogue, as a card (components/GalleryGrid.astro). */
 export interface Card {

@@ -725,3 +725,16 @@ def test_blockquotes_survive():
     assert notebooks.sanitize_markdown("> **Note** a {b} if x < 1\n> > nested") == (
         "> **Note** a \\{b\\} if x &lt; 1\n> > nested"
     )
+
+
+@pytest.mark.parametrize(
+    ("text", "short"),
+    [
+        ("One. Two.", "One. Two."),
+        ("A fire starts. " + "It burns " * 20 + "on.", "A fire starts."),
+        ("Shown in Fig. 2 by J. Smith et al. (1984) " + "x " * 50 + "end. More text.", "Shown in Fig. 2 by J. Smith et al. (1984) " + "x " * 50 + "end."),
+        ("word, " * 60, "word, " * 32 + "word…"),
+    ],
+)
+def test_summaries_end_with_a_sentence(text, short):
+    assert notebooks._shortened(text.strip()) == short

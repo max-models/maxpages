@@ -466,6 +466,21 @@ def _plain_text(text: str) -> str:
     return re.sub(r"[`*_#>{}]", "", text)
 
 
+def _shortened(text: str, wanted: int = 150, most: int = 200) -> str:
+    """The first sentences of ``text`` up to ``wanted`` characters, at least one; a first sentence over
+    ``most`` characters is cut at a word."""
+    # a full stop after one letter or a known abbreviation ends no sentence ("E. coli", "Fig. 2")
+    ends = [
+        match.end(1)
+        for match in re.finditer(r"([.!?][)\"”’]?)(?=\s+[^\sa-z]|$)", text)
+        if not re.search(r"(?:\b\w|\b(?:Figs?|Eqs?|Refs?|Secs?|al|vs|cf|e\.g|i\.e|approx))\.$", text[: match.end(1)])
+    ]
+    fitting = [end for end in ends if end <= wanted] or [end for end in ends[:1] if end <= most]
+    if fitting:
+        return text[: fitting[-1]]
+    return text if len(text) <= most else text[:most].rsplit(" ", 1)[0].rstrip(" ,;:–-") + "…"
+
+
 def _description(markdown: str) -> str:
     for paragraph in re.split(r"\n\s*\n", markdown):
         stripped = paragraph.strip()
@@ -473,7 +488,7 @@ def _description(markdown: str) -> str:
             continue
         plain = _plain(stripped)
         if len(plain) > 20:
-            return plain[:200].rsplit(" ", 1)[0] + "…" if len(plain) > 200 else plain
+            return _shortened(plain)
     return ""
 
 
