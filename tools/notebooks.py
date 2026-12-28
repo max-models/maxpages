@@ -13,7 +13,9 @@
 ``list``
     Prints the slugs of the notebooks as a JSON array, e.g. for a CI matrix that runs
     ``execute --only <slug>`` per notebook in parallel and ``convert`` on the merged caches.
-    ``--changed <revision>`` leaves out those that are the same in that git revision.
+    ``--changed <revision>`` leaves out those that are the same in that git revision, also
+    when they only moved to another folder. ``--stale <directory>`` leaves out those with a
+    good run of their current cells in that copy of the cache.
 ``clean``
     Removes the cache, the generated pages and the public assets.
 
@@ -878,7 +880,7 @@ def cmd_convert(settings: Settings, args: argparse.Namespace) -> None:
         slug = slug_of(source)
         executed = settings.cache / f"{slug}.ipynb"
         error_file = executed.with_suffix(".error")
-        fresh = executed.exists() and cell_hash(executed) == cell_hash(source)
+        fresh = is_run(executed, source)
         page = convert_notebook(
             settings, source, executed if fresh else None, order, cards
         )
@@ -914,8 +916,16 @@ def cmd_convert(settings: Settings, args: argparse.Namespace) -> None:
         sys.exit(1)
 
 
+def is_run(executed: Path, source: Path) -> bool:
+    """Whether ``executed`` is a run of the current cells of ``source``."""
+    return executed.exists() and cell_hash(executed) == cell_hash(source)
+
+
 def changed_files(directory: Path, revision: str) -> set[Path]:
-    """The files under ``directory`` that differ between ``revision`` and HEAD."""
+    """The files under ``directory`` whose content is not in ``revision`` but in HEAD.
+
+    A file that only moved is not among them: its name is not part of what it computes.
+    """
 
     def git(*argv: str) -> str:
         command = ["git", "-C", str(directory), *argv]
@@ -924,7 +934,9 @@ def changed_files(directory: Path, revision: str) -> set[Path]:
         ).stdout
 
     root = Path(git("rev-parse", "--show-toplevel").rstrip("\n"))
-    names = git("diff", "--name-only", "-z", revision, "HEAD", "--", ".")
+    # 100%: only a move without an edit counts as a rename; "dr" leaves out these and deletions
+    options = ["--name-only", "-z", "--find-renames=100%", "--diff-filter=dr"]
+    names = git("diff", *options, revision, "HEAD", "--", ".")
     return {(root / name).resolve() for name in names.split("\0") if name}
 
 
@@ -933,6 +945,14 @@ def cmd_list(settings: Settings, args: argparse.Namespace) -> None:
     if args.changed is not None:
         changed = changed_files(settings.source, args.changed)
         paths = [path for path in paths if path.resolve() in changed]
+    if args.stale is not None:
+        runs = Path(args.stale)
+        paths = [
+            path
+            for path in paths
+            if (runs / f"{slug_of(path)}.error").exists()
+            or not is_run(runs / f"{slug_of(path)}.ipynb", path)
+        ]
     print(json.dumps([slug_of(path) for path in paths]))
 
 
@@ -980,6 +1000,11 @@ def main(argv: list[str] | None = None) -> None:
         "--changed",
         metavar="REVISION",
         help="only the notebooks that differ between this git revision and HEAD",
+    )
+    listing.add_argument(
+        "--stale",
+        metavar="DIRECTORY",
+        help="only the notebooks without a good run of their cells in this copy of the cache",
     )
     listing.set_defaults(func=cmd_list)
     clean = sub.add_parser(

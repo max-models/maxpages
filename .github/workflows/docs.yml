@@ -37,6 +37,11 @@ name: Docs
 # pages (*.html) of smoke-paths are checked. Pushes, pull requests into the release branch and
 # full: true build everything.
 #
+# With nightly: true, for a caller that also runs on a schedule, a push to deploy-branch (or a
+# manual run on it) runs only the notebooks whose cells have changed since their last run, and
+# takes the outputs of the others from there. The scheduled run is the full one: it finds the
+# notebooks that a change of the package breaks.
+#
 # A site without pyproject.toml (e.g. the docs of shell tools) skips the Python install; it sets
 # notebooks: false.
 
@@ -114,6 +119,12 @@ on:
         description: Build everything on every pull request too, see the light build above.
         type: boolean
         default: false
+      nightly:
+        description: >-
+          The caller has a schedule: only the scheduled run runs every notebook, a push to
+          deploy-branch those whose cells changed.
+        type: boolean
+        default: false
       full-pre-build:
         description: >-
           Like pre-build and run before it, but not in a light build, e.g. examples that take
@@ -143,6 +154,10 @@ on:
         type: string
         default: ""
 
+env:
+  # a mirror that does not answer is tried again instead of waited for
+  APT: sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15
+
 jobs:
   plan:
     runs-on: ${{ fromJSON(inputs.runs-on) }}
@@ -150,6 +165,7 @@ jobs:
       builds: ${{ steps.plan.outputs.builds }}
       deploy: ${{ steps.plan.outputs.deploy }}
       light: ${{ steps.plan.outputs.light }}
+      reuse: ${{ steps.plan.outputs.reuse }}
       smoke-paths: ${{ steps.plan.outputs.smoke-paths }}
       notebooks: ${{ steps.notebooks.outputs.matrix }}
       serial: ${{ steps.notebooks.outputs.serial || '[]' }}
@@ -163,6 +179,7 @@ jobs:
           STABLE: ${{ inputs.stable-branch }}
           BASE_REF: ${{ github.base_ref }}
           FULL: ${{ inputs.full }}
+          NIGHTLY: ${{ inputs.nightly }}
           SMOKE_PATHS: ${{ inputs.smoke-paths }}
           FULL_SMOKE_PATHS: ${{ inputs.full-smoke-paths }}
         run: |
@@ -170,6 +187,11 @@ jobs:
           if [ "$EVENT" = pull_request ] && [ "$FULL" != true ] && [ "$BASE_REF" != "${STABLE:-main}" ]; then
             light=true
           fi
+          reuse=false
+          if [ "$NIGHTLY" = true ] && [ "$REF" = "refs/heads/$DEV" ] && [[ "$EVENT" = push || "$EVENT" = workflow_dispatch ]]; then
+            reuse=true
+          fi
+          echo "reuse=$reuse" >> "$GITHUB_OUTPUT"
           smoke=""
           for path in $SMOKE_PATHS; do
             # images and downloads come from the notebooks and examples that a light build skips
@@ -193,7 +215,7 @@ jobs:
           fi
           echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
           echo "builds=$builds" >> "$GITHUB_OUTPUT"
-          echo "deploy: $deploy, light: $light, builds: $builds"
+          echo "deploy: $deploy, light: $light, reuse: $reuse, builds: $builds"
 
       # One job per (build, notebook), listed at the ref of each build with the theme that ref
       # installs. The listing needs only the theme's tools/notebooks.py and the standard library
@@ -212,6 +234,20 @@ jobs:
           cache: npm
           cache-dependency-path: ${{ inputs.npm-lockfile }}
 
+      # The notebooks as they ran for the last site of each build (saved in the build job).
+      - uses: actions/cache/restore@v6
+        if: inputs.notebooks && inputs.parallel-notebooks && steps.plan.outputs.reuse == 'true'
+        with:
+          path: notebook-runs/${{ fromJSON(steps.plan.outputs.builds)[0].name }}
+          key: notebook-runs-${{ inputs.project-dir }}-${{ fromJSON(steps.plan.outputs.builds)[0].name }}-
+          restore-keys: notebook-runs-${{ inputs.project-dir }}-${{ fromJSON(steps.plan.outputs.builds)[0].name }}-
+      - uses: actions/cache/restore@v6
+        if: inputs.notebooks && inputs.parallel-notebooks && steps.plan.outputs.reuse == 'true' && inputs.stable-branch != ''
+        with:
+          path: notebook-runs/${{ fromJSON(steps.plan.outputs.builds)[1].name }}
+          key: notebook-runs-${{ inputs.project-dir }}-${{ fromJSON(steps.plan.outputs.builds)[1].name }}-
+          restore-keys: notebook-runs-${{ inputs.project-dir }}-${{ fromJSON(steps.plan.outputs.builds)[1].name }}-
+
       - id: notebooks
         if: inputs.notebooks && inputs.parallel-notebooks
         env:
@@ -219,19 +255,21 @@ jobs:
           PROJECT: ${{ inputs.project-dir }}
           THEME_REF: ${{ inputs.theme-ref }}
           LIGHT: ${{ steps.plan.outputs.light }}
+          REUSE: ${{ steps.plan.outputs.reuse }}
         run: |
-          # the merge commit of a pull request: its first parent is the base branch
-          changed=()
-          if [ "$LIGHT" = true ]; then changed=(--changed "$GITHUB_SHA^1"); fi
           matrix='[]'
           serial='[]'
           for build in $(jq -c '.[]' <<< "$BUILDS"); do
             name=$(jq -r .name <<< "$build")
+            select=()
+            # the merge commit of a pull request: its first parent is the base branch
+            if [ "$LIGHT" = true ]; then select=(--changed "$GITHUB_SHA^1"); fi
+            if [ "$REUSE" = true ]; then select=(--stale "$GITHUB_WORKSPACE/notebook-runs/$name"); fi
             ref=$(jq -r .ref <<< "$build")
             if [ -n "$ref" ]; then git checkout -q "origin/$ref"; else git checkout -q "$GITHUB_SHA"; fi
             (cd "$PROJECT/docs" && npm ci --ignore-scripts --no-audit --no-fund > /dev/null)
             if [ -n "$THEME_REF" ]; then (cd "$PROJECT/docs" && npm install --no-save --ignore-scripts --no-audit --no-fund "@max-models/maxpages@github:max-models/maxpages#$THEME_REF" > /dev/null); fi
-            if slugs=$(cd "$PROJECT/docs" && DOCS_PYTHON=python3 npx starlight-notebooks list "${changed[@]}"); then
+            if slugs=$(cd "$PROJECT/docs" && DOCS_PYTHON=python3 npx starlight-notebooks list "${select[@]}"); then
               matrix=$(jq -c --argjson slugs "$slugs" --argjson build "$build" \
                 '. + [$slugs[] | {build: $build.name, ref: $build.ref, slug: .}]' <<< "$matrix")
             else
@@ -279,7 +317,7 @@ jobs:
 
       - name: Install system packages
         if: inputs.apt-packages != '' || inputs.xvfb
-        run: sudo apt-get update && sudo apt-get install -y ${{ inputs.apt-packages }} ${{ inputs.xvfb && 'xvfb libgl1 libglx-mesa0' || '' }}
+        run: ${{ env.APT }} update && ${{ env.APT }} install -y ${{ inputs.apt-packages }} ${{ inputs.xvfb && 'xvfb libgl1 libglx-mesa0' || '' }}
 
       - name: Let git read private repositories
         env:
@@ -374,7 +412,7 @@ jobs:
 
       - name: Install system packages
         if: inputs.apt-packages != '' || inputs.xvfb
-        run: sudo apt-get update && sudo apt-get install -y ${{ inputs.apt-packages }} ${{ inputs.xvfb && 'xvfb libgl1 libglx-mesa0' || '' }}
+        run: ${{ env.APT }} update && ${{ env.APT }} install -y ${{ inputs.apt-packages }} ${{ inputs.xvfb && 'xvfb libgl1 libglx-mesa0' || '' }}
 
       - name: Let git read private repositories
         env:
@@ -398,6 +436,22 @@ jobs:
         run: |
           npm ci
           if [ -n "$THEME_REF" ]; then npm install --no-save --ignore-scripts --no-audit --no-fund "@max-models/maxpages@github:max-models/maxpages#$THEME_REF"; fi
+
+      # the last run of the notebooks that did not run now; the artifacts replace the others
+      - uses: actions/cache/restore@v6
+        if: inputs.notebooks && env.PARALLEL == 'true' && needs.plan.outputs.reuse == 'true'
+        with:
+          path: notebook-runs/${{ matrix.name }}
+          key: notebook-runs-${{ inputs.project-dir }}-${{ matrix.name }}-
+          restore-keys: notebook-runs-${{ inputs.project-dir }}-${{ matrix.name }}-
+
+      - name: Take the notebooks of the last run
+        if: inputs.notebooks && env.PARALLEL == 'true' && needs.plan.outputs.reuse == 'true'
+        env:
+          RUNS: ${{ github.workspace }}/notebook-runs/${{ matrix.name }}
+        run: |
+          mkdir -p docs/.cache/notebooks
+          if [ -d "$RUNS" ]; then cp -R "$RUNS/." docs/.cache/notebooks/; fi
 
       - uses: actions/download-artifact@v8
         if: inputs.notebooks && env.PARALLEL == 'true' && needs.notebook.result == 'success'
@@ -424,6 +478,21 @@ jobs:
           else
             npx starlight-notebooks convert --strict
           fi
+
+      - name: Keep the runs for the next site
+        if: inputs.notebooks && env.PARALLEL == 'true' && inputs.nightly && github.event_name != 'pull_request'
+        env:
+          RUNS: ${{ github.workspace }}/notebook-runs/${{ matrix.name }}
+        run: |
+          rm -rf "$RUNS"
+          mkdir -p "$RUNS"
+          cp -R docs/.cache/notebooks/. "$RUNS/"
+
+      - uses: actions/cache/save@v6
+        if: inputs.notebooks && env.PARALLEL == 'true' && inputs.nightly && github.event_name != 'pull_request'
+        with:
+          path: notebook-runs/${{ matrix.name }}
+          key: notebook-runs-${{ inputs.project-dir }}-${{ matrix.name }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Run and convert the gallery examples
         if: inputs.gallery
