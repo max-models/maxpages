@@ -555,7 +555,7 @@ def test_categories_and_showcase(project, monkeypatch):
     docs, guides = project / "docs", project / "guides"
     groups = {
         "showcase": {"description": "Films."},
-        "solvers": {"label": "Solvers", "description": "Poisson."},
+        "solvers": {"label": "Solvers", "description": "Poisson.", "lead": True},
     }
     (docs / "package.json").write_text(
         json.dumps({"starlight-notebooks": {"source": "../guides", "groups": groups}})
@@ -581,6 +581,7 @@ def test_categories_and_showcase(project, monkeypatch):
     # the ungrouped first, then the order of package.json, then the folders by name
     assert [group["key"] for group in written["groups"]] == ["", "solvers", "cut_cells", "showcase/fluids"]
     assert [group["label"] for group in written["groups"]] == ["", "Solvers", "Cut cells", "Fluids"]
+    assert [group["key"] for group in written["groups"] if group.get("lead")] == ["solvers"]
     assert written["showcase"] == "Films."
     cards = {card["title"]: card for card in written["items"]}
     assert cards["jet"]["thumbnail"]["src"] == "/guides/jet/film.webp"

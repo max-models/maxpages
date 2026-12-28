@@ -9,9 +9,11 @@ order, the labels and the descriptions come from ``"groups"`` in the tool's entr
 ``docs/package.json``, keyed by the directory; the others follow alphabetically, named after it::
 
     "groups": {
-        "showcase/fluids": { "label": "Fluids" },
+        "showcase/fluids": { "label": "Fluids", "lead": true },
         "meshes": { "label": "Meshes", "description": "Patches, regridding and halos." }
     }
+
+The home page's wall shows the pages of a category with ``"lead": true`` before the others.
 """
 
 from __future__ import annotations
@@ -55,6 +57,7 @@ def group_info(cards: list[dict], groups: dict) -> list[dict]:
             "key": key,
             "label": label_of(key, groups),
             "description": (groups.get(key) or {}).get("description", ""),
+            **({"lead": True} if (groups.get(key) or {}).get("lead") else {}),
         }
         for key in sorted({card["key"] for card in cards}, key=sort_key(groups))
     ]

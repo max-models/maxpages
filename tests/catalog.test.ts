@@ -101,6 +101,13 @@ describe('the home page', () => {
 		expect(home.items.map((item) => item.title)).toEqual(['a', 'c', 'b']);
 	});
 
+	it('starts with all pages of a leading category', () => {
+		const items = [card('a', 'x'), card('b', 'y'), card('c', 'y'), card('d', 'y')];
+		const groups = [{ key: 'x', label: 'X' }, { key: 'y', label: 'Y', lead: true }];
+		const home = homeOf([{ section: 'examples', groups, items }], undefined, docs())!;
+		expect(home.items.map((item) => item.title)).toEqual(['b', 'c', 'd']);
+	});
+
 	it('shows nothing without pages', () => {
 		expect(homeOf([], undefined, docs())).toBeUndefined();
 	});
