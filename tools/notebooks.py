@@ -13,6 +13,7 @@
 ``list``
     Prints the slugs of the notebooks as a JSON array, e.g. for a CI matrix that runs
     ``execute --only <slug>`` per notebook in parallel and ``convert`` on the merged caches.
+    ``--changed <revision>`` leaves out those that are the same in that git revision.
 ``clean``
     Removes the cache, the generated pages and the public assets.
 
@@ -791,8 +792,26 @@ def cmd_convert(settings: Settings, args: argparse.Namespace) -> None:
         sys.exit(1)
 
 
+def changed_files(directory: Path, revision: str) -> set[Path]:
+    """The files under ``directory`` that differ between ``revision`` and HEAD."""
+
+    def git(*argv: str) -> str:
+        command = ["git", "-C", str(directory), *argv]
+        return subprocess.run(
+            command, check=True, stdout=subprocess.PIPE, text=True
+        ).stdout
+
+    root = Path(git("rev-parse", "--show-toplevel").rstrip("\n"))
+    names = git("diff", "--name-only", "-z", revision, "HEAD", "--", ".")
+    return {(root / name).resolve() for name in names.split("\0") if name}
+
+
 def cmd_list(settings: Settings, args: argparse.Namespace) -> None:
-    print(json.dumps([slug_of(path) for path in notebooks(settings)]))
+    paths = notebooks(settings)
+    if args.changed is not None:
+        changed = changed_files(settings.source, args.changed)
+        paths = [path for path in paths if path.resolve() in changed]
+    print(json.dumps([slug_of(path) for path in paths]))
 
 
 def cmd_clean(settings: Settings, args: argparse.Namespace) -> None:
@@ -833,6 +852,11 @@ def main(argv: list[str] | None = None) -> None:
     convert.set_defaults(func=cmd_convert)
     listing = sub.add_parser(
         "list", parents=[common], help="print the notebook slugs as a JSON array"
+    )
+    listing.add_argument(
+        "--changed",
+        metavar="REVISION",
+        help="only the notebooks that differ between this git revision and HEAD",
     )
     listing.set_defaults(func=cmd_list)
     clean = sub.add_parser(
