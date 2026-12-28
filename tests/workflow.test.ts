@@ -107,3 +107,28 @@ describe('the light build of a pull request', () => {
 		expect(run({ NIGHTLY: 'true' })).toMatchObject({ reuse: 'false', light: 'true' });
 	});
 });
+
+// A stalled mirror once held a job for 45 minutes.
+describe('the install of system packages', () => {
+	const script = parse(readFileSync(join(dir, 'docs.yml'), 'utf8')).env.APT_INSTALL;
+	function run(sudo: string) {
+		const bin = mkdtempSync(join(tmpdir(), 'bin-'));
+		writeFileSync(join(bin, 'sudo'), `#!/bin/bash\necho "$@" >> ${bin}/calls\n${sudo}\n`, { mode: 0o755 });
+		const result = spawnSync('bash', ['-e', '-c', script], {
+			env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, PACKAGES: 'a b', BIN: bin }, encoding: 'utf8',
+		});
+		return { status: result.status, calls: readFileSync(join(bin, 'calls'), 'utf8') };
+	}
+
+	it('installs all packages, tries again after a stall and gives up after three', () => {
+		const good = run('exit 0');
+		expect(good.status).toBe(0);
+		expect(good.calls).toMatch(/install -y a b\n$/);
+		const stalled = run('case "$*" in *install*) [ -f $BIN/once ] || { touch $BIN/once; exit 124; };; esac');
+		expect(stalled.status).toBe(0);
+		expect(stalled.calls.match(/ install /g)).toHaveLength(2);
+		const broken = run('exit 100');
+		expect(broken.status).toBe(1);
+		expect(broken.calls.match(/ update/g)).toHaveLength(3);
+	});
+});
