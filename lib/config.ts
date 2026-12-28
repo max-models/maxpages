@@ -19,6 +19,7 @@ import rehypeKatex from 'rehype-katex';
 import remarkMath from 'remark-math';
 import starlightLinksValidator from 'starlight-links-validator';
 import starlightPydocs, { pydocsSidebarGroup, type PydocsPackageInput, type PydocsUserConfig } from 'starlight-pydocs';
+import { homeOf, readCatalogs, showcaseOf, withCategories, withShowcase } from './catalog.ts';
 import { readCitation, readLicense } from './citation.ts';
 import {
 	cardModules,
@@ -186,6 +187,10 @@ export default function defineDocs(options: DocsOptions): AstroUserConfig {
 	const methodcard = options.methodcard ? (options.methodcard === true ? {} : options.methodcard) : undefined;
 	if (methodcard && !pkg) throw new Error('methodcard needs pythonPackage');
 
+	// the categories and the showcase of the converted notebooks and scripts
+	const catalogs = readCatalogs();
+	const showcase = showcaseOf(catalogs);
+
 	const plugins: NonNullable<StarlightUserConfig['plugins']> = [
 		theme({
 			repository: `${owner}/${options.repo}`,
@@ -204,6 +209,8 @@ export default function defineDocs(options: DocsOptions): AstroUserConfig {
 			math: options.math,
 			colorScheme: options.colorScheme,
 			searchProjects: options.searchProjects,
+			showcase,
+			home: homeOf(catalogs, showcase),
 		}),
 	];
 	if (pkg) {
@@ -250,8 +257,11 @@ export default function defineDocs(options: DocsOptions): AstroUserConfig {
 	}
 	// DOCS_VALIDATE_LINKS=false for `astro dev`, where the check would run on every reload
 	if (process.env.DOCS_VALIDATE_LINKS !== 'false') {
-		// the API pages and the method-card catalogue are injected routes, unknown to the check
+		// the API pages, the method-card catalogue and the showcase are injected routes, unknown to the check
 		const injected = methodcard ? [`${base}/numerics/`, `${base}/numerics/#*`, `${base}/numerics/**`] : [];
+		if (showcase) injected.push(`${base}/showcase/`, `${base}/showcase/#*`);
+		// the headings of the categories come from a component, which the check does not read
+		injected.push(...catalogs.map((catalog) => `${base}/${catalog.section}/#*`));
 		plugins.push(starlightLinksValidator({ errorOnLocalLinks: false, exclude: [`${base}/api/**`, '/api/**', ...injected] }));
 	}
 
@@ -271,8 +281,10 @@ export default function defineDocs(options: DocsOptions): AstroUserConfig {
 			modules: cardModules(cards, methodcard.labels),
 		};
 	}
+	const categorised = withCategories(options.sidebar, catalogs);
+	const site = showcase ? withShowcase(categorised, showcase) : categorised;
 	// a sidebar that links to the card pages itself places them; else they get a group of their own
-	const withNumerics: Sidebar = numerics && !linksNumerics(options.sidebar) ? [...options.sidebar, ...numericsSidebar(numerics)] : options.sidebar;
+	const withNumerics: Sidebar = numerics && !linksNumerics(options.sidebar) ? [...site, ...numericsSidebar(numerics)] : site;
 	const sidebar: Sidebar =
 		pkg && !containsPlaceholder(options.sidebar)
 			? [...withNumerics, { label: 'API reference', collapsed: true, items: [pydocsSidebarGroup] }]

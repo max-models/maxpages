@@ -24,7 +24,8 @@ fig.show()
 - **`fig.show()`** (Plotly) becomes an interactive figure, **`plt.show()`** (matplotlib) a PNG. All
   the figures a script shows end up on its page, in order, and the first one is the thumbnail.
 - The script is shown below the figures without its docstring, and can be downloaded whole.
-- Subdirectories become headings in the [gallery](/maxpages/examples/).
+- Subdirectories are the categories of the [gallery](/maxpages/examples/) and of the sidebar; the scripts in
+  `showcase/` make the [showcase](/maxpages/showcase/) and the top of the home page.
 
 ```sh
 npm run gallery -w example/docs -- execute   # run the scripts that changed

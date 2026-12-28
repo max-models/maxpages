@@ -1,0 +1,22 @@
+---
+// `<base>/showcase/`: the pages from the `showcase/` directory of the notebooks and scripts, each with
+// its film. The theme plugin adds the page when there are some and the site has no page of its own there.
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import theme from 'virtual:maxpages/config';
+import GalleryGrid from '../components/GalleryGrid.astro';
+
+const showcase = theme.showcase!;
+const description = showcase.description || `What ${theme.site.title} can do, each in one page with all of its code.`;
+---
+
+<StarlightPage
+	frontmatter={{
+		title: 'Showcase',
+		description,
+		tableOfContents: false,
+		editUrl: false,
+	}}
+>
+	<p>{description}</p>
+	<GalleryGrid items={showcase.items} groups={showcase.groups} filter={showcase.items.length > 12} />
+</StarlightPage>

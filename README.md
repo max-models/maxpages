@@ -9,9 +9,9 @@ when it bumps its version.
 |---|---|
 | `maxpages-init` | Sets up the docs of a project: `docs/`, the workflow, a Renovate config, Makefile targets |
 | `defineDocs()` | The whole `astro.config.mjs`: base path, KaTeX math (with macros), the theme, the API reference (starlight-pydocs) linked to the sibling projects, the link check, edit and GitHub links |
-| `theme()` Starlight plugin | The palette and the serif headings, a header with the wave logo and "max-models / <site>", a stable/dev switch, a row of section links, a projects menu and a colour-scheme button, page titles with their section and description, the home page hero, a footer in columns, a "Cite" page and a 404 page, the KaTeX styles, the favicon and a share image. Used by `defineDocs`, or on its own in a site with its own config |
+| `theme()` Starlight plugin | The palette and the serif headings, a header with the wave logo and "max-models / <site>", a stable/dev switch, a row of section links, a projects menu and a colour-scheme button, page titles with their section and description, a home page that opens with the showcase, a footer in columns, a "Cite" page and a 404 page, the KaTeX styles, the favicon and a share image. Used by `defineDocs`, or on its own in a site with its own config |
 | `styles/tokens.css`, `styles/app.css`, `app/` | The design tokens (colours in dark and light, type, spacing, the data palette) as plain CSS custom properties that the docs theme maps onto, and, for the web apps of a project, framework-free components on them (`app.css`), Astro layouts (`AppLayout`, `AppHeader`, `AppShell`, `Card`), the colour scheme script (`theme.js`) and a Plotly template from the tokens (`lib/plotly-app-theme`); see the "Apps" page |
-| `components/` | `NotebookHeader`, `NotebookImage`, `RawHtml`, `PyVistaScene`: what the converted notebook pages use; `GalleryGrid`, `GalleryHeader`, `PlotlyFigure`: the gallery's (and the grid of the notebooks); `StartHere`: the list of links of a home page; `MethodCard`: one method card (see [Method cards](#method-cards)); `Header`, `Banner`, `Hero`, `SiteTitle`, `PageTitle`, `ThemeSelect`, `Search`, `Footer`: Starlight's, replaced |
+| `components/` | `NotebookHeader`, `NotebookImage`, `RawHtml`, `PyVistaScene`: what the converted notebook pages use; `GalleryGrid`, `CardPicture`, `FilmToggle`, `GalleryHeader`, `PlotlyFigure`: the gallery's (and the grid of the notebooks); `HomeWall`: the films and topics of the home page; `StartHere`: the list of links of a home page; `MethodCard`: one method card (see [Method cards](#method-cards)); `Header`, `Banner`, `Hero`, `SiteTitle`, `PageTitle`, `ThemeSelect`, `Search`, `Footer`: Starlight's, replaced |
 | `starlight-notebooks` | Executes `tutorials/*.ipynb` (or another directory) and converts them into MDX pages (`tools/notebooks.py`, optionally on several MPI ranks) |
 | `starlight-gallery` | Runs example scripts (matplotlib or Plotly) and turns them into a gallery: a grid of cards and one page per script with its docstring, interactive figure and code (`tools/gallery.py`) |
 | `starlight-check-mdx` | Compiles every MDX page in seconds, to find a broken conversion before the build |
@@ -100,7 +100,7 @@ Other options:
 | `remarkPlugins` | Remark plugins for every Markdown and MDX page, after the theme's own (and after the code references) |
 | `math` | `{ macros: { '\\vect': '\\boldsymbol{#1}' } }`: KaTeX macros for every page, also in the formulas of Plotly figures. With `equations: true`, a display equation with a `\label{eq:key}` is numbered (\tag) and `\eqref{eq:key}` or `\ref{eq:key}` becomes its number; `numberEquations: true` numbers every display equation |
 | `logo` | Starlight's logo, e.g. `{ src: './src/assets/logo.svg' }`; without one the title has the max-models wave before it, `false` for neither. The favicon is the max-models one unless `public/favicon.svg` exists or `starlight.favicon` is set |
-| `release` | The line naming the latest release above the hero's title: from the GitHub releases by default, from PyPI with `{ pypi: 'distribution-name' }`, `false` for none |
+| `release` | The link to the latest release under the home page's title: from the GitHub releases by default, from PyPI with `{ pypi: 'distribution-name' }`, `false` for none |
 | `methodcard` | `true` or `{ title, exclude }`: the [method cards](#method-cards) of the package, on its API pages and a catalogue page |
 | `shareImage` | `false` for no share image (`<base>/og.png`, the header picture with the title and description, for link previews) |
 | `colorScheme` | The colours of a first visit: `'light'` (default, the paper palette) or `'auto'`, the reader's system setting. The button in the header still moves a reader through light, dark and auto |
@@ -127,10 +127,18 @@ A site's own `customCss` still works and loads after the theme's.
 
 ### The home page
 
-A page with a `hero` in its frontmatter (the home page, `template: splash`) shows it on a header
-picture across the whole width: the site's own figure from `docs/src/assets/hero.svg` when there is
-one, otherwise streamlines of the flow past a cylinder in the accent colour, placed differently on
-each site (seeded by the site title).
+The home page (`template: splash` with a `hero` in its frontmatter) is a page like the others, with
+the sidebar and the same title and lede. Under the title come the `hero.actions` as a line of links
+with the latest release, `heroInstall` as a command to copy, and then, from the
+[catalogue](#categories-and-the-showcase) of the converted notebooks and scripts, without a line in the page itself:
+
+- **Showcase**: up to six films or figures, the first one large, with a link to all of them. A site
+  without a showcase shows the figures of its examples instead.
+- **Tutorials by topic**: the categories with their descriptions and number of pages.
+
+The text of the page follows. A site without any converted figure has a picture beside the title: its own
+from `docs/src/assets/hero.svg` when there is one, otherwise streamlines of the flow past a cylinder in
+the accent colour, placed differently on each site (seeded by the site title).
 
 The site's figure is an animated SVG written with plasma-plots, usually by a `docs/hero.py` that runs
 the package on a small case; its marks take the site's colours in light and dark mode:
@@ -152,18 +160,15 @@ heroBackground: ../../assets/header.png
 # or none:   heroBackground: false
 ```
 
-On wide screens the picture fades out behind the title on the left, and a few tracer dots drift along
-the streamlines (they stand still for readers who prefer reduced motion). `hero.image` still shows an
-image beside the title, as in Starlight.
+`heroBackground` also shows beside the title of a site with a showcase. The tracer dots stand still for
+readers who prefer reduced motion. `hero.image` still shows an image beside the title, as in Starlight.
 
-Above the title is the latest release, read at build time (see `release`; the docs workflow passes
-`GITHUB_TOKEN` for the API, a local build reads the redirect of the releases page). A `hero.title`
-that is a sentence rather than the project's name ("Where the beam is ionised, and what its fast ions
-do next.") gets the name above it in small capitals. On a phone the picture is a band above the
-title. `heroInstall` in the frontmatter shows a command to copy below the buttons:
+The latest release is read at build time (see `release`; the docs workflow passes `GITHUB_TOKEN` for the
+API, a local build reads the redirect of the releases page). A `hero.title` that is a sentence rather than
+the project's name gets the name above it. `heroInstall` in the frontmatter shows a command to copy:
 
 ```yaml
-heroInstall: pip install git+https://github.com/max-models/simgeometry
+heroInstall: uv add simgeometry
 ```
 
 `<StartHere />` turns the header links into a list of links, with the `description` of each nav link,
@@ -182,10 +187,52 @@ import StartHere from '@max-models/maxpages/components/StartHere.astro';
 
 `maxpages-init` writes a home page with both, and nav links with descriptions.
 
-The sections of a home page are numbered, 01, 02, ..., with a rule above each, and Starlight's
+Starlight's
 `<Card>` and `<LinkCard>` show as a ruled list, without boxes or icons. Starlight's own 404 page gets
 no picture and the header's links as places to start from (a site's `src/content/docs/404.md` keeps
 its own).
+
+### Categories and the showcase
+
+The folders of the notebooks and scripts are the catalogue of the site:
+
+```
+tutorials/
+  first_steps/          a category: a closed group in the sidebar, a heading on the index page,
+  solvers/              a topic on the home page
+  showcase/             the showcase: not listed with the tutorials
+    fluids/             a category of the showcase page
+```
+
+- A page is named after its file alone (`tutorials/solvers/multigrid.ipynb` is `/examples/multigrid/`), so
+  moving a notebook to another category changes no address.
+- What is in `showcase/` is for looking at, the rest is for learning. The showcase gets the page `/showcase/`
+  (unless the site has its own `showcase.mdx`), the first link in the header, the first group of the
+  sidebar and the top of the home page.
+- In the sidebar, `{ autogenerate: { directory: 'examples' } }` becomes the index, the pages without a
+  category and a group per category. Nothing changes for a section without folders. Hand-written pages in
+  the section stay, after the groups.
+- Order, labels and descriptions come from `groups` in `docs/package.json`, keyed by the folder;
+  folders not named there follow alphabetically, labelled after the folder:
+
+```json
+"starlight-notebooks": {
+	"section": "examples",
+	"groups": {
+		"showcase": { "description": "The lede of the showcase page." },
+		"showcase/fluids": { "label": "Fluids" },
+		"first_steps": { "label": "First steps", "description": "A mesh, a field and a solve." }
+	}
+}
+```
+
+The picture of a card is the notebook's first film, else its first figure. A film is a Plotly figure
+with frames or a GIF; the converter draws it into a small looping WebP (`tools/film.py`: heatmaps, lines
+and markers in one plane plot, a few hundred kB instead of the tens of MB of the figure) and a still.
+Another film (3-D, several subplots) shows its first frame. To choose the picture, tag a cell
+`thumbnail`: its output is used, also with `remove-cell`. The films stand still for readers who prefer
+reduced motion, and **Pause films** stops them. Drawing needs NumPy and Pillow in the project's Python
+(matplotlib brings both).
 
 ### Pages
 
@@ -293,8 +340,8 @@ the nearest `.venv`, else `python3`), which needs `nbclient`, `nbformat` and `ip
 The max-models projects keep the notebooks in `tutorials/` and publish them in one Examples
 section with `"section": "examples"`; the scaffold sets this up.
 
-`source` is the notebook directory, which may have subdirectories (the pages are named after
-the notebooks alone, so the directories only organise the sources), `section` the URL section
+`source` is the notebook directory, whose subdirectories are
+[categories](#categories-and-the-showcase), `section` the URL section
 (default: the directory name),
 `mpiRanks` runs every notebook under `mpiexec -n <ranks>` when mpi4py and an MPI launcher are
 installed (`DOCS_MPI_RANKS=1` for a quick serial run). The cell tags `remove-cell`, `hide-input`,
@@ -303,7 +350,7 @@ installed (`DOCS_MPI_RANKS=1` for a quick serial run). The cell tags `remove-cel
 metadata `docs_order` sets the sidebar position, and `docs_timeout` the seconds per cell of that
 notebook (default 600; e.g. for a first cell that installs and compiles a Julia package).
 
-The index page of the section has a grid of cards of the other notebooks, with their first image:
+The index page of the section has a grid of cards of the other notebooks (but not the showcase's), by category:
 at the end of `index.ipynb`, or after its cell tagged `notebook-grid`; without an index notebook
 the tool writes an index page with only the grid (`"grid": false` turns it off). With `launch`
 set, the pages get "Open in Colab" / "Launch Binder" buttons, except for notebooks run on several
@@ -397,8 +444,7 @@ page text. A script shows its figures the usual way, so it also runs on its own:
 Plotly (an interactive plotly.js figure, with the site's light/dark colours, animations included) and
 `plt.show()` for matplotlib (a PNG); every figure a script shows is on its page, and a script that
 shows none fails. Below the figures the page has the code without the docstring, a download link, and
-what the script printed. Scripts in subdirectories are grouped under a heading per directory (the
-pages are named after the scripts alone); `README.md` in the directory is the introduction of the
+what the script printed. Subdirectories are [categories](#categories-and-the-showcase), as for the notebooks; `README.md` in the directory is the introduction of the
 gallery page. Settings, in `docs/package.json`:
 
 ```json

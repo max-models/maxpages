@@ -69,5 +69,7 @@ describe('ledeOf', () => {
 	it('keeps a description of its own', () => {
 		expect(ledeOf('Use the theme in a project.', 'In the project’s `docs/`:')).toBe('Use the theme in a project.');
 		expect(ledeOf(undefined, 'Text')).toBeUndefined();
+		// a converted notebook opens with its description, also when math or code reads differently in it
+		expect(ledeOf('Solves ∇²φ.', '<NotebookHeader download="/x" />\n\nSolves $\\nabla^2\\phi$.')).toBeUndefined();
 	});
 });

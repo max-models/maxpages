@@ -1,5 +1,6 @@
 // Starlight route middleware of every site (added by the theme plugin):
 // - the home page is titled with the site name alone, not "<site> | <site>";
+// - the home page has the sidebar of the other pages (Starlight's `splash` template has none);
 // - a page whose "On this page" would list only "Overview" gets none, so its text and code take
 //   the width the column would hold;
 // - on the API pages it lists the classes and functions, not every method;
@@ -15,6 +16,8 @@ export const onRequest = defineRouteMiddleware((context) => {
 
 	const title = route.head.find((entry) => entry.tag === 'title');
 	if (title) title.content = pageTitle(route.entry.data.title, route.siteTitle, String(title.content ?? ''));
+
+	if (route.id === '' && route.sidebar.length > 0) route.hasSidebar = true;
 
 	if (route.toc && isApiPage(route.id)) route.toc.items = withoutMembers(route.toc.items);
 	if (route.toc && !tocWorthShowing(route.toc.items)) route.toc = undefined;
