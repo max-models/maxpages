@@ -564,6 +564,15 @@ An animation redraws its heatmaps on every frame, and a browser shows a new heat
 has decoded its picture; until then the previous frame's heatmap stays underneath, so the figure
 does not flash to the page's background between frames.
 
+**Films.** An animation of heatmaps with a slider, as plasma-plots and maxplotlib write it, is played
+by the page (`lib/film.ts`): while it moves, a canvas behind the axes shows the fields, drawn by
+the GPU (WebGL 2, with [twgl.js](https://twgljs.org)) at the screen's rate, with the values blended
+between two frames; at rest plotly.js draws the nearest frame, with its hover labels, zoom, legend
+and downloads. The play button and the slider are the page's own. The player takes heatmaps of evenly spaced cells on
+fixed colour scales (`cmin` and `cmax`, or `zmin` and `zmax`), any number of them on top of each
+other, plain lines, frames that change the title, and zooms (frames that change the ranges of linear axes).
+plotly.js plays every other animation, and all of them in a browser without WebGL 2.
+
 **Formulas.** A label that is one formula, `$...$`, is typeset as LaTeX: in titles, axis titles,
 legends, annotations and colour bars (plotly.js does not typeset hover labels). Text in a formula
 goes in `\text{...}`, e.g. `$\sigma_s\text{ [m}^2\text{]}$`: plotly.js takes the whole label as
