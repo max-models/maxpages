@@ -214,6 +214,8 @@ tutorials/
   the section stay, after the groups.
 - A top group of the sidebar with eight entries or more starts closed, unless the page is in it.
 - The text of a card is the first sentences of the page, up to about 150 characters: the first sentence should say what the page shows.
+- The home page shows one page of each category in turn, films first. A category with `"lead": true` comes
+  before the others, with all its pages.
 - Order, labels and descriptions come from `groups` in `docs/package.json`, keyed by the folder;
   folders not named there follow alphabetically, labelled after the folder:
 
@@ -222,7 +224,7 @@ tutorials/
 	"section": "examples",
 	"groups": {
 		"showcase": { "description": "The lede of the showcase page." },
-		"showcase/fluids": { "label": "Fluids" },
+		"showcase/fluids": { "label": "Fluids", "lead": true },
 		"first_steps": { "label": "First steps", "description": "A mesh, a field and a solve." }
 	}
 }

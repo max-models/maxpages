@@ -40,6 +40,8 @@ export interface Group {
 	key: string;
 	label: string;
 	description?: string;
+	/** Its cards come first on the wall of the home page. */
+	lead?: boolean;
 }
 
 export interface Catalog {
@@ -209,7 +211,7 @@ function mixed(items: Card[]): Card[] {
 	return result;
 }
 
-/** The home page's wall, the films first; of a site without a showcase, of its examples. */
+/** The home page's wall, the leading categories and then the films first; of a site without a showcase, of its examples. */
 export function homeOf(catalogs: Catalog[], showcase: Showcase | undefined, docs = '.'): Home | undefined {
 	const topics = catalogs
 		.filter((catalog) => hasIndex(docs, catalog.section))
@@ -225,7 +227,11 @@ export function homeOf(catalogs: Catalog[], showcase: Showcase | undefined, docs
 		.map((source) => ({ source, items: source.items.filter((item) => item.thumbnail) }))
 		.find(({ items }) => items.length > 0);
 	if (!candidates && topics.length === 0) return undefined;
-	const items = mixed(candidates?.items ?? []).sort((a, b) => RANK[a.thumbnail!.kind] - RANK[b.thumbnail!.kind]);
+	const leads = new Set(candidates?.source.groups.filter((group) => group.lead).map((group) => group.key));
+	const later = (card: Card) => (leads.has(card.key) ? 0 : 1);
+	const items = mixed(candidates?.items ?? []).sort(
+		(a, b) => later(a) - later(b) || RANK[a.thumbnail!.kind] - RANK[b.thumbnail!.kind]
+	);
 	return {
 		title: showcase ? 'Showcase' : 'Examples',
 		href: showcase ? `/${SHOWCASE}/` : `/${(candidates?.source as Catalog | undefined)?.section ?? catalogs[0].section}/`,

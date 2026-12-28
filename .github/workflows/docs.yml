@@ -155,8 +155,18 @@ on:
         default: ""
 
 env:
-  # a mirror that does not answer is tried again instead of waited for
-  APT: sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15
+  # A mirror sometimes stalls, and apt then waits for hours: stop it after five minutes and try
+  # again, with the packages that are already there.
+  APT_INSTALL: |
+    for try in 1 2 3; do
+      if sudo timeout -k 10 300 apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=15 update &&
+        sudo timeout -k 10 300 apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=15 install -y $PACKAGES; then
+        exit 0
+      fi
+      echo "::warning::apt failed or stalled (try $try of 3)"
+      sudo dpkg --configure -a || true
+    done
+    exit 1
 
 jobs:
   plan:
@@ -283,6 +293,7 @@ jobs:
 
   notebook:
     needs: plan
+    timeout-minutes: 60
     if: needs.plan.outputs.notebooks != '' && needs.plan.outputs.notebooks != '[]'
     name: notebook (${{ matrix.build }}, ${{ matrix.slug }})
     runs-on: ${{ fromJSON(inputs.runs-on) }}
@@ -317,7 +328,9 @@ jobs:
 
       - name: Install system packages
         if: inputs.apt-packages != '' || inputs.xvfb
-        run: ${{ env.APT }} update && ${{ env.APT }} install -y ${{ inputs.apt-packages }} ${{ inputs.xvfb && 'xvfb libgl1 libglx-mesa0' || '' }}
+        env:
+          PACKAGES: ${{ inputs.apt-packages }} ${{ inputs.xvfb && 'xvfb libgl1 libglx-mesa0' || '' }}
+        run: ${{ env.APT_INSTALL }}
 
       - name: Let git read private repositories
         env:
@@ -368,6 +381,7 @@ jobs:
 
   build:
     needs: [plan, notebook]
+    timeout-minutes: 120
     # the notebook jobs are skipped without notebooks; any of them failing fails the docs
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.notebook.result != 'failure' }}
     name: build (${{ matrix.name }})
@@ -412,7 +426,9 @@ jobs:
 
       - name: Install system packages
         if: inputs.apt-packages != '' || inputs.xvfb
-        run: ${{ env.APT }} update && ${{ env.APT }} install -y ${{ inputs.apt-packages }} ${{ inputs.xvfb && 'xvfb libgl1 libglx-mesa0' || '' }}
+        env:
+          PACKAGES: ${{ inputs.apt-packages }} ${{ inputs.xvfb && 'xvfb libgl1 libglx-mesa0' || '' }}
+        run: ${{ env.APT_INSTALL }}
 
       - name: Let git read private repositories
         env:
