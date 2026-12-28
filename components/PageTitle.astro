@@ -7,8 +7,10 @@ import { breadcrumb, ledeOf } from '../lib/route-tweaks.ts';
 
 const PAGE_TITLE_ID = '_top';
 const { entry, sidebar, editUrl } = Astro.locals.starlightRoute;
-const trail = breadcrumb(sidebar as Parameters<typeof breadcrumb>[0]);
 const { title, description } = entry.data;
+const groups = breadcrumb(sidebar as Parameters<typeof breadcrumb>[0]);
+// not the group alone when the page is its index and bears its name
+const trail = groups.length === 1 && groups[0] === title ? [] : groups;
 const lede = ledeOf(description, entry.body);
 const issue = theme.github
 	? `${theme.source?.url ?? `https://github.com/${theme.github}`}/issues/new?title=${encodeURIComponent(`Docs: ${title}`)}&body=${encodeURIComponent(Astro.url.href)}`

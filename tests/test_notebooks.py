@@ -8,6 +8,7 @@ from __future__ import annotations
 import base64
 import importlib.util
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -391,6 +392,29 @@ def test_list(project, monkeypatch, capsys):
     assert json.loads(capsys.readouterr().out) == ["index", "a-first", "b-second"]
 
 
+def test_list_changed(project, monkeypatch, capsys):
+    def git(*argv: str) -> None:
+        identity = ["-c", "user.name=test", "-c", "user.email=test@example.com"]
+        subprocess.run(["git", "-C", project, *identity, *argv], check=True)
+
+    v4 = nbformat.v4
+    for name in ("same", "edited", "deleted"):
+        write_notebook(project / "guides" / f"{name}.ipynb", [v4.new_code_cell("1")])
+    git("init", "-q")
+    git("add", ".")
+    git("commit", "-qm", "base")
+    write_notebook(project / "guides" / "edited.ipynb", [v4.new_code_cell("2")])
+    (project / "guides" / "sub").mkdir()
+    write_notebook(project / "guides" / "sub" / "A new.ipynb", [v4.new_code_cell("1")])
+    (project / "guides" / "deleted.ipynb").unlink()
+    git("add", ".")
+    git("commit", "-qm", "change")
+    run(project, "list", "--changed", "HEAD^1", monkeypatch=monkeypatch)
+    assert json.loads(capsys.readouterr().out) == ["a-new", "edited"]
+    run(project, "list", "--changed", "HEAD", monkeypatch=monkeypatch)
+    assert json.loads(capsys.readouterr().out) == []
+
+
 def test_execute_only(project, monkeypatch):
     v4 = nbformat.v4
     for name in ("one", "two"):
@@ -485,6 +509,92 @@ def test_notebooks_in_subdirectories(project, monkeypatch):
     (guides / "a_intro.ipynb").rename(guides / "drawing" / "a_intro.ipynb")
     with pytest.raises(SystemExit, match="would both be the page a-intro"):
         run(project, "convert", monkeypatch=monkeypatch)
+
+
+def _film(value: float) -> dict:
+    """A Plotly film that tools/film.py draws."""
+    scale = [[0, "#000000"], [1, "#ffffff"]]
+    z = [[0.0, value], [value, 0.0]]
+    trace = {"type": "heatmap", "z": z, "zmin": 0, "zmax": 1, "colorscale": scale}
+    return {"data": [trace], "layout": {}, "frames": [{"data": [trace]}, {"data": [{**trace, "z": [[value, 0.0], [0.0, value]]}]}]}
+
+
+def _cell(data: dict, **metadata) -> dict:
+    v4 = nbformat.v4
+    return v4.new_code_cell("show()", metadata=metadata, outputs=[v4.new_output("display_data", data=data)])
+
+
+def test_categories_and_showcase(project, monkeypatch):
+    v4 = nbformat.v4
+    docs, guides = project / "docs", project / "guides"
+    groups = {
+        "showcase": {"description": "Films."},
+        "solvers": {"label": "Solvers", "description": "Poisson."},
+    }
+    (docs / "package.json").write_text(
+        json.dumps({"starlight-notebooks": {"source": "../guides", "groups": groups}})
+    )
+    cache = docs / ".cache" / "notebooks"
+    cache.mkdir(parents=True)
+    film = {"application/vnd.plotly.v1+json": _film(1.0)}
+    for name, cells in {
+        "cut_cells/disc": [],
+        "solvers/lu": [_cell({"image/png": PNG}), _cell({"image/png": PNG}, tags=["thumbnail", "remove-cell"])],
+        "intro": [],
+        # the film is the picture of the card, not the figure before it
+        "showcase/fluids/jet": [_cell({"image/png": PNG}), _cell(film)],
+    }.items():
+        path = guides / f"{name}.ipynb"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        cells = [v4.new_markdown_cell(f"# {path.stem}"), *cells]
+        write_notebook(path, cells)
+        write_notebook(cache / path.name, cells)
+    run(project, "convert", monkeypatch=monkeypatch)
+
+    written = json.loads((docs / ".cache" / "catalog" / "guides.json").read_text())
+    # the ungrouped first, then the order of package.json, then the folders by name
+    assert [group["key"] for group in written["groups"]] == ["", "solvers", "cut_cells", "showcase/fluids"]
+    assert [group["label"] for group in written["groups"]] == ["", "Solvers", "Cut cells", "Fluids"]
+    assert written["showcase"] == "Films."
+    cards = {card["title"]: card for card in written["items"]}
+    assert cards["jet"]["thumbnail"]["src"] == "/guides/jet/film.webp"
+    assert cards["lu"]["thumbnail"] == {"kind": "png", "src": "/guides/lu/thumbnail.png"}
+    assert (docs / "public" / "guides" / "jet" / "film-still.webp").exists()
+
+    # the index page has the categories, without the showcase
+    page = (docs / "src" / "content" / "docs" / "guides" / "index.mdx").read_text()
+    assert [item["title"] for item in _grid_items(page)] == ["intro", "lu", "disc"]
+    assert '"description": "Poisson."' in page
+
+    run(project, "clean", monkeypatch=monkeypatch)
+    assert not (docs / ".cache" / "catalog" / "guides.json").exists()
+
+
+def test_a_film_that_is_not_drawn_leaves_its_first_frame(project, monkeypatch):
+    spec = {"data": [{"type": "scatter3d"}], "layout": {"sliders": [{}], "title": "t"}, "frames": [{}, {}]}
+    cells = [nbformat.v4.new_markdown_cell("# T"), _cell({"application/vnd.plotly.v1+json": spec})]
+    write_notebook(project / "guides" / "t.ipynb", cells)
+    cache = project / "docs" / ".cache" / "notebooks"
+    cache.mkdir(parents=True)
+    write_notebook(cache / "t.ipynb", cells)
+    run(project, "convert", monkeypatch=monkeypatch)
+    (card,) = json.loads((cache.parent / "catalog" / "guides.json").read_text())["items"]
+    assert card["thumbnail"] == {"kind": "plotly", "src": "/guides/t/1-still.plotly.json"}
+    still = json.loads((project / "docs" / "public" / "guides" / "t" / "1-still.plotly.json").read_text())
+    assert still == {"data": [{"type": "scatter3d"}], "layout": {"title": "t"}}
+
+
+@pytest.mark.parametrize(
+    ("markdown", "expected"),
+    [
+        ("`exchange_halos` with `{h}` *cells*", "exchange_halos with {h} cells"),
+        (r"solves $-\nabla^2 \phi = f$", "solves -∇² φ = f"),
+        (r"a tensor $\mathsf{K}$, $\Omega_{x}$, $10^{-3}$", "a tensor K, Ωx, 10⁻³"),
+        ("a [link](/x/) and $$y$$", "a link and"),
+    ],
+)
+def test_plain_text_of_a_card(markdown, expected):
+    assert notebooks._plain(markdown) == expected
 
 
 def test_fold_output(project, monkeypatch):
@@ -615,3 +725,16 @@ def test_blockquotes_survive():
     assert notebooks.sanitize_markdown("> **Note** a {b} if x < 1\n> > nested") == (
         "> **Note** a \\{b\\} if x &lt; 1\n> > nested"
     )
+
+
+@pytest.mark.parametrize(
+    ("text", "short"),
+    [
+        ("One. Two.", "One. Two."),
+        ("A fire starts. " + "It burns " * 20 + "on.", "A fire starts."),
+        ("Shown in Fig. 2 by J. Smith et al. (1984) " + "x " * 50 + "end. More text.", "Shown in Fig. 2 by J. Smith et al. (1984) " + "x " * 50 + "end."),
+        ("word, " * 60, "word, " * 32 + "word…"),
+    ],
+)
+def test_summaries_end_with_a_sentence(text, short):
+    assert notebooks._shortened(text.strip()) == short

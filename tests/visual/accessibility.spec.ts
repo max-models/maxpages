@@ -8,6 +8,7 @@ const pages = [
 	{ name: 'home', path: '/maxpages/' },
 	{ name: 'installation', path: '/maxpages/getting-started/installation/' },
 	{ name: 'gallery', path: '/maxpages/examples/' },
+	{ name: 'showcase', path: '/maxpages/showcase/' },
 	{ name: 'gallery page', path: '/maxpages/examples/sine-waves/' },
 	{ name: 'API page', path: '/maxpages/api/example_pkg/schemes/' },
 	{ name: 'numerics', path: '/maxpages/numerics/' },

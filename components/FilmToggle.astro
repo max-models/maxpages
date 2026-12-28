@@ -1,0 +1,61 @@
+---
+// "Pause the films": swaps every film of the page (CardPicture) for its still and back, and remembers
+// it on the next page. Hidden without scripts and for readers who prefer reduced motion, who see stills.
+---
+
+<button type="button" class="film-toggle" data-film-toggle aria-pressed="false" hidden>Pause films</button>
+
+<script>
+	const KEY = 'maxpages-films-paused';
+	const button = document.querySelector<HTMLButtonElement>('[data-film-toggle]');
+	const films = document.querySelectorAll<HTMLImageElement>('img[data-film]');
+	const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+	function show(paused: boolean) {
+		for (const film of films) film.src = (paused ? film.dataset.still : film.dataset.film) ?? film.src;
+		button!.setAttribute('aria-pressed', String(paused));
+	}
+	if (button && films.length > 0) {
+		const visible = () => (button.hidden = reduce.matches);
+		visible();
+		reduce.addEventListener('change', visible);
+		let paused = false;
+		try {
+			paused = localStorage.getItem(KEY) === '1';
+		} catch {
+			// no storage: the films play
+		}
+		if (paused) show(true);
+		button.addEventListener('click', () => {
+			paused = !paused;
+			show(paused);
+			try {
+				localStorage.setItem(KEY, paused ? '1' : '0');
+			} catch {
+				// not remembered
+			}
+		});
+	}
+</script>
+
+<style>
+	.film-toggle {
+		flex-shrink: 0;
+		padding: 0.25rem 0.7rem;
+		border: 1px solid var(--sl-color-hairline-light);
+		border-radius: 0.25rem;
+		background: none;
+		color: var(--sl-color-gray-2);
+		font: inherit;
+		font-size: var(--sl-text-xs);
+		cursor: pointer;
+	}
+	.film-toggle[hidden] {
+		display: none;
+	}
+	.film-toggle:hover,
+	.film-toggle[aria-pressed='true'] {
+		border-color: var(--sl-color-text-accent);
+		color: var(--sl-color-text-accent);
+	}
+</style>

@@ -1,6 +1,6 @@
 // The home page's title, the "On this page" that only says "Overview", the page's breadcrumb.
 import { describe, expect, it } from 'vitest';
-import { breadcrumb, isApiPage, ledeOf, pageTitle, tocWorthShowing, withoutMembers } from '../lib/route-tweaks.ts';
+import { breadcrumb, closeLongGroups, isApiPage, ledeOf, pageTitle, tocWorthShowing, withoutMembers } from '../lib/route-tweaks.ts';
 
 describe('pageTitle', () => {
 	it('names the home page once', () => {
@@ -69,5 +69,23 @@ describe('ledeOf', () => {
 	it('keeps a description of its own', () => {
 		expect(ledeOf('Use the theme in a project.', 'In the project’s `docs/`:')).toBe('Use the theme in a project.');
 		expect(ledeOf(undefined, 'Text')).toBeUndefined();
+		// a converted notebook opens with its description, also when math or code reads differently in it
+		expect(ledeOf('Solves ∇²φ.', '<NotebookHeader download="/x" />\n\nSolves $\\nabla^2\\phi$.')).toBeUndefined();
+	});
+});
+
+describe('closeLongGroups', () => {
+	const group = (size: number) => ({
+		type: 'group' as const,
+		label: 'Group',
+		collapsed: false,
+		entries: Array.from({ length: size }, () => ({ type: 'link' as const, label: 'Page', href: '/', isCurrent: false })),
+	});
+	it('closes the long groups and leaves the others and the links', () => {
+		const link = { type: 'link' as const, label: 'Page', href: '/', isCurrent: false };
+		const [short, long, same] = closeLongGroups([group(3), group(30), link]);
+		expect(short).toMatchObject({ collapsed: false });
+		expect(long).toMatchObject({ collapsed: true });
+		expect(same).toBe(link);
 	});
 });

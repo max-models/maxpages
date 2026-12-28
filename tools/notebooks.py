@@ -13,6 +13,7 @@
 ``list``
     Prints the slugs of the notebooks as a JSON array, e.g. for a CI matrix that runs
     ``execute --only <slug>`` per notebook in parallel and ``convert`` on the merged caches.
+    ``--changed <revision>`` leaves out those that are the same in that git revision.
 ``clean``
     Removes the cache, the generated pages and the public assets.
 
@@ -21,9 +22,11 @@ Settings, from the ``"starlight-notebooks"`` entry of ``docs/package.json`` (pat
 
     "starlight-notebooks": { "source": "../guides", "mpiRanks": 4 }
 
-``source``    the notebook directory (default ``../tutorials``); notebooks in its subdirectories
-              are included too, with pages named after the notebook alone (the slugs must be
-              unique), so the directories only organise the sources
+``source``    the notebook directory (default ``../tutorials``); its subdirectories are the
+              categories of the index page and the sidebar, and those in ``showcase/`` make the
+              showcase (see catalog.py). The pages are named after the notebook alone (the slugs
+              must be unique), so a notebook can change its category without changing its address
+``groups``    the order, labels and descriptions of the categories (see catalog.py)
 ``section``   the URL and content directory of the pages (default: the name of ``source``)
 ``mpiRanks``  MPI ranks per notebook (default 1; ``DOCS_MPI_RANKS`` overrides it, e.g.
               ``DOCS_MPI_RANKS=1`` for a quick serial run)
@@ -34,7 +37,7 @@ Settings, from the ``"starlight-notebooks"`` entry of ``docs/package.json`` (pat
 Cell tags: ``remove-cell``, ``hide-input``, ``fold-input`` (code in a closed <details>),
 ``fold-output`` (the outputs in a closed <details>, titled by the cell metadata ``fold_summary``,
 default "Show output"), ``remove-output``, ``raises-exception``, ``notebook-grid`` (see
-``grid``), and nbclient's ``skip-execution`` (shown, not run). Notebook metadata ``docs_order``
+``grid``), ``thumbnail`` (its picture is the one of the notebook's card, also with ``remove-cell``), and nbclient's ``skip-execution`` (shown, not run). Notebook metadata ``docs_order``
 sets the sidebar order (else ``index`` first, then by file name), ``docs_launch: false`` hides
 the site's Colab/Binder buttons (as do ``mpiRanks`` > 1), and ``docs_timeout`` sets the seconds per
 cell of that notebook (default ``--timeout``, 600), e.g. for a first cell that installs and
@@ -47,7 +50,9 @@ PyVista scene: its ``text/html`` (the standalone page of ``plotter.trame.export_
 picture with a button that loads the interactive scene. An output with Plotly's
 ``application/vnd.plotly.v1+json`` (what ``fig.show()`` and plasma-plots' ``backend="plotly"``
 display; an optional ``"plotly-figure"`` metadata dict may give a ``title``) is written to
-``<n>.plotly.json`` and shown interactively by PlotlyFigure, in the site's theme.
+``<n>.plotly.json`` and shown interactively by PlotlyFigure, in the site's theme. The card of a notebook
+shows its first film (a Plotly figure with frames, or a GIF) as a small loop (film.py), else its first
+figure.
 
 Usage: starlight-notebooks <execute|convert|clean> [options]   (in docs/, or with --docs)
 """
@@ -64,11 +69,18 @@ import re
 import shutil
 import subprocess
 import sys
-from dataclasses import dataclass
+import unicodedata
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+# the modules next to this file, also when a test loads it by its path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import catalog  # noqa: E402
+import film as films  # noqa: E402
+
 PACKAGE = "@max-models/maxpages"
+FILTER = "Filter notebooks…"
 MPI_KERNEL = Path(__file__).resolve().with_name("mpi_kernel.py")
 
 
@@ -79,6 +91,7 @@ class Settings:
     section: str
     mpi_ranks: int
     grid: bool = True
+    groups: dict = field(default_factory=dict)
 
     @functools.cached_property
     def repo(self) -> Path:
@@ -95,6 +108,10 @@ class Settings:
     @property
     def cache(self) -> Path:
         return self.docs / ".cache" / "notebooks"
+
+    @property
+    def films(self) -> Path:
+        return self.docs / ".cache" / "films"
 
     @property
     def content(self) -> Path:
@@ -133,17 +150,12 @@ def load_settings(args: argparse.Namespace) -> Settings:
         section=args.section or config.get("section", source.name),
         mpi_ranks=int(ranks),
         grid=bool(config.get("grid", True)),
+        groups=config.get("groups", {}),
     )
 
 
 def slug_of(path: Path) -> str:
     return re.sub(r"[^a-z0-9]+", "-", path.stem.lower()).strip("-")
-
-
-def group_of(source: Path, path: Path) -> str:
-    """The heading of a file in a grid of cards: its top subdirectory of ``source``, if any."""
-    parts = path.relative_to(source).parts[:-1]
-    return re.sub(r"[-_]+", " ", parts[0]).strip().capitalize() if parts else ""
 
 
 def notebooks(settings: Settings) -> list[Path]:
@@ -405,14 +417,68 @@ def _first_heading(markdown: str) -> tuple[str | None, str]:
     return None, markdown
 
 
+_SYMBOLS = {
+    "nabla": "∇", "partial": "∂", "cdot": "·", "times": "×", "pm": "±", "to": "→", "infty": "∞",
+    "le": "≤", "leq": "≤", "ge": "≥", "geq": "≥", "approx": "≈", "ne": "≠", "sim": "~", "int": "∫",
+    "sum": "∑", "sqrt": "√", "ll": "≪", "gg": "≫", "in": "∈", "varphi": "φ", "varepsilon": "ε",
+}  # fmt: skip
+
+
+def _plain_math(text: str) -> str:
+    """Inline TeX as readable text: symbols and Greek letters in Unicode, no markup."""
+
+    def symbol(match: re.Match) -> str:
+        name = match.group(1)
+        if name in _SYMBOLS:
+            return _SYMBOLS[name]
+        case = "CAPITAL" if name[0].isupper() else "SMALL"
+        try:
+            return unicodedata.lookup(f"GREEK {case} LETTER {name.upper()}")
+        except KeyError:
+            return ""  # \mathbf, \left and the like
+
+    text = re.sub(r"\\([A-Za-z]+)", symbol, text)
+    text = re.sub(r"\\[,;!: ]", " ", text)
+    text = re.sub(r"\^\{?([0-9n+-]+)\}?", lambda m: m.group(1).translate(_SUPERSCRIPT), text)
+    return re.sub(r"[{}\\_]", "", text)
+
+
+_SUPERSCRIPT = str.maketrans("0123456789+-n", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿ")
+_CODE = re.compile(r"(`+)(.+?)\1", re.DOTALL)
+
+
 def _plain(text: str) -> str:
     """Markdown to plain text for a title or description."""
+    parts = []
+    position = 0
+    for match in _CODE.finditer(text):  # code keeps its underscores and braces
+        parts += [_plain_text(text[position : match.start()]), match.group(2).strip()]
+        position = match.end()
+    parts.append(_plain_text(text[position:]))
+    return re.sub(r"\s+", " ", "".join(parts)).strip()
+
+
+def _plain_text(text: str) -> str:
     text = re.sub(r"\$\$.*?\$\$", "", text, flags=re.DOTALL)
-    text = re.sub(r"\$([^$]+)\$", r"\1", text)
+    text = re.sub(r"\$([^$]+)\$", lambda m: _plain_math(m.group(1)), text)
     text = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", text)
     text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)
-    text = re.sub(r"[`*_#>{}]", "", text)
-    return re.sub(r"\s+", " ", text).strip()
+    return re.sub(r"[`*_#>{}]", "", text)
+
+
+def _shortened(text: str, wanted: int = 150, most: int = 200) -> str:
+    """The first sentences of ``text`` up to ``wanted`` characters, at least one; a first sentence over
+    ``most`` characters is cut at a word."""
+    # a full stop after one letter or a known abbreviation ends no sentence ("E. coli", "Fig. 2")
+    ends = [
+        match.end(1)
+        for match in re.finditer(r"([.!?][)\"”’]?)(?=\s+[^\sa-z]|$)", text)
+        if not re.search(r"(?:\b\w|\b(?:Figs?|Eqs?|Refs?|Secs?|al|vs|cf|e\.g|i\.e|approx))\.$", text[: match.end(1)])
+    ]
+    fitting = [end for end in ends if end <= wanted] or [end for end in ends[:1] if end <= most]
+    if fitting:
+        return text[: fitting[-1]]
+    return text if len(text) <= most else text[:most].rsplit(" ", 1)[0].rstrip(" ,;:–-") + "…"
 
 
 def _description(markdown: str) -> str:
@@ -422,7 +488,7 @@ def _description(markdown: str) -> str:
             continue
         plain = _plain(stripped)
         if len(plain) > 20:
-            return plain[:200].rsplit(" ", 1)[0] + "…" if len(plain) > 200 else plain
+            return _shortened(plain)
     return ""
 
 
@@ -438,19 +504,31 @@ class Page:
         self.slug = slug
         self.section = settings.section
         self.public = settings.public / slug
+        self.films = settings.films
         self.components: set[str] = set()
         self.errors: list[str] = []
         self.assets = 0
         self.title = ""
         self.description = ""
         self.order = 0
-        self.thumbnail: dict | None = None  # the first figure output, for the grid
+        # for the card of the page: a picture chosen by a tag, the first film, the first figure
+        self.chosen: dict | None = None
+        self.film: dict | None = None
+        self.thumbnail: dict | None = None
 
     def asset(self, suffix: str) -> tuple[Path, str]:
         self.assets += 1
         self.public.mkdir(parents=True, exist_ok=True)
         name = f"{self.assets}{suffix}"
         return self.public / name, f"/{self.section}/{self.slug}/{name}"
+
+    def add_film(self, film: films.Film | None) -> None:
+        if film is not None and self.film is None:
+            self.film = film.write(self.public, f"/{self.section}/{self.slug}")
+
+    @property
+    def card_picture(self) -> dict | None:
+        return self.chosen or self.film or self.thumbnail
 
 
 def _fence(text: str, language: str = "text") -> str:
@@ -527,7 +605,16 @@ def convert_plotly(data: dict, figure: dict, page: Page) -> str:
         spec = json.loads(_text(spec))
     path, url = page.asset(".plotly.json")
     path.write_text(json.dumps(spec, separators=(",", ":")), encoding="utf-8")
-    page.thumbnail = page.thumbnail or {"kind": "plotly", "src": url}
+    if page.film is None:
+        page.add_film(films.film_of_plotly(spec, page.films))
+    if page.thumbnail is None:
+        preview = url
+        if spec.get("frames") and page.film is None:
+            # tens of megabytes of frames that a card would load and not show
+            still = path.with_name(path.name.replace(".plotly", "-still.plotly"))
+            still.write_text(json.dumps(films.still_figure(spec), separators=(",", ":")))
+            preview = url.replace(".plotly", "-still.plotly")
+        page.thumbnail = {"kind": "plotly", "src": preview}
     page.components.add("PlotlyFigure")
     tag = f'<PlotlyFigure src="{url}" />'
     if figure.get("title"):
@@ -554,7 +641,10 @@ def convert_output(output: dict, page: Page, tags: list[str], index: int) -> str
     mime = next((mime for mime in _IMAGES if mime in data), None)
     if mime is not None:  # a GIF is an animation, e.g. from IPython.display.Image
         path, url = page.asset(_IMAGES[mime])
-        path.write_bytes(base64.b64decode(_text(data[mime])))
+        content = base64.b64decode(_text(data[mime]))
+        path.write_bytes(content)
+        if mime == "image/gif" and page.film is None:
+            page.add_film(films.film_of_gif(content, page.films))
         page.thumbnail = page.thumbnail or {"kind": "png", "src": url}
         page.components.add("NotebookImage")
         return f'<NotebookImage src="{url}" />'
@@ -583,22 +673,49 @@ def sidebar_order(metadata: dict, default: int) -> int:
 
 def grid_card(settings: Settings, source: Path, page: Page, executed: bool) -> dict:
     """The card of a notebook page in the grid of the index page (see GalleryGrid.astro)."""
+    key = catalog.group_key(settings.source, source)
     return {
         "title": page.title,
         "summary": page.description,
         "href": f"/{settings.section}/{page.slug}/",
-        "group": group_of(settings.source, source),
-        "thumbnail": page.thumbnail,
+        "group": catalog.label_of(key, settings.groups),
+        "key": key,
+        "thumbnail": page.card_picture,
         "placeholder": "" if executed else "not run",
     }
 
 
-def grid_component(cards: list[dict]) -> str:
+def grid_component(cards: list[dict], groups: dict, label: str = "Filter examples…") -> str:
+    """The grid of an index page: every card but the showcase's, which has a page of its own."""
+    cards = [card for card in cards if not catalog.is_showcase(card["key"])]
+    info = json.dumps(catalog.group_info(cards, groups), ensure_ascii=False)
     return (
-        f"<GalleryGrid items={{{json.dumps(cards, ensure_ascii=False)}}} "
+        f"<GalleryGrid items={{{json.dumps(cards, ensure_ascii=False)}}} groups={{{info}}} "
         f"filter={{{'true' if len(cards) > 6 else 'false'}}} "
-        'filterLabel="Filter notebooks…" />'
+        f'filterLabel="{label}" />'
     )
+
+
+def chosen_picture(cell: dict, page: Page) -> dict | None:
+    """The card's picture from the output of a cell tagged ``thumbnail``: a film or an image."""
+    for output in cell.get("outputs", []):
+        data = output.get("data", {})
+        film = None
+        if PLOTLY_MIME in data:
+            film = films.film_of_plotly(data[PLOTLY_MIME], page.films)
+        elif "image/gif" in data:
+            film = films.film_of_gif(base64.b64decode(_text(data["image/gif"])), page.films)
+        url = f"/{page.section}/{page.slug}"
+        if film is not None:
+            page.film = film.write(page.public, url)
+            return page.film
+        mime = next((mime for mime in _IMAGES if mime in data), None)
+        if mime is not None:
+            name = f"thumbnail{_IMAGES[mime]}"
+            page.public.mkdir(parents=True, exist_ok=True)
+            (page.public / name).write_bytes(base64.b64decode(_text(data[mime])))
+            return {"kind": "png", "src": f"{url}/{name}"}
+    return None
 
 
 def convert_notebook(
@@ -628,9 +745,11 @@ def convert_notebook(
             # after the cell, or in its place if it is removed
             grid_placed = True
             if "remove-cell" in tags:
-                body.append(grid_component(cards))
+                body.append(grid_component(cards, settings.groups, FILTER))
                 continue
             tags.append("_grid_after")
+        if "thumbnail" in tags and cell.cell_type == "code":
+            page.chosen = chosen_picture(cell, page) or page.chosen
         if "remove-cell" in tags:
             continue
         if cell.cell_type == "markdown":
@@ -656,7 +775,7 @@ def convert_notebook(
                 body.append(code)
             if "remove-output" in tags:
                 if "_grid_after" in tags:
-                    body.append(grid_component(cards))
+                    body.append(grid_component(cards, settings.groups, FILTER))
                 continue
             outputs = [
                 converted
@@ -674,9 +793,9 @@ def convert_notebook(
                 ]
             body += outputs
         if "_grid_after" in tags:
-            body.append(grid_component(cards))
+            body.append(grid_component(cards, settings.groups, FILTER))
     if not grid_placed:
-        body.append(grid_component(cards))
+        body.append(grid_component(cards, settings.groups, FILTER))
     if cards is not None:
         page.components.add("GalleryGrid")
     title = title or source.stem.replace("_", " ").capitalize()
@@ -719,7 +838,7 @@ def write_index(settings: Settings, cards: list[dict]) -> None:
     frontmatter = [
         "---",
         f"title: {_yaml_string(title)}",
-        f"description: {_yaml_string(f'{title}: the notebooks of this section.')}",
+        f"description: {_yaml_string('Notebooks, run when this site was built, with their output.')}",
         "tableOfContents: false",
         "sidebar:",
         "  order: 0",
@@ -728,7 +847,7 @@ def write_index(settings: Settings, cards: list[dict]) -> None:
     text = (
         "\n".join(frontmatter)
         + f"\n\nimport GalleryGrid from '{PACKAGE}/components/GalleryGrid.astro';\n\n"
-        + grid_component(cards)
+        + grid_component(cards, settings.groups, FILTER)
         + "\n"
     )
     settings.content.mkdir(parents=True, exist_ok=True)
@@ -780,6 +899,10 @@ def cmd_convert(settings: Settings, args: argparse.Namespace) -> None:
         {key: value for key, value in card.items() if key != "order"}
         for card in sorted(cards, key=lambda card: card["order"])
     ]
+    # by category, and in the order of the pages within each
+    by_group = catalog.sort_key(settings.groups)
+    cards.sort(key=lambda card: by_group(card["key"]))
+    catalog.write_catalog(settings.docs, settings.section, cards, settings.groups)
     if index is not None:
         convert(index, orders[index], cards if settings.grid else None)
     elif generated_index:
@@ -791,13 +914,32 @@ def cmd_convert(settings: Settings, args: argparse.Namespace) -> None:
         sys.exit(1)
 
 
+def changed_files(directory: Path, revision: str) -> set[Path]:
+    """The files under ``directory`` that differ between ``revision`` and HEAD."""
+
+    def git(*argv: str) -> str:
+        command = ["git", "-C", str(directory), *argv]
+        return subprocess.run(
+            command, check=True, stdout=subprocess.PIPE, text=True
+        ).stdout
+
+    root = Path(git("rev-parse", "--show-toplevel").rstrip("\n"))
+    names = git("diff", "--name-only", "-z", revision, "HEAD", "--", ".")
+    return {(root / name).resolve() for name in names.split("\0") if name}
+
+
 def cmd_list(settings: Settings, args: argparse.Namespace) -> None:
-    print(json.dumps([slug_of(path) for path in notebooks(settings)]))
+    paths = notebooks(settings)
+    if args.changed is not None:
+        changed = changed_files(settings.source, args.changed)
+        paths = [path for path in paths if path.resolve() in changed]
+    print(json.dumps([slug_of(path) for path in paths]))
 
 
 def cmd_clean(settings: Settings, args: argparse.Namespace) -> None:
     shutil.rmtree(settings.cache, ignore_errors=True)
     shutil.rmtree(settings.public, ignore_errors=True)
+    catalog.catalog_file(settings.docs, settings.section).unlink(missing_ok=True)
     for page in settings.content.glob("*.mdx"):
         page.unlink()
 
@@ -833,6 +975,11 @@ def main(argv: list[str] | None = None) -> None:
     convert.set_defaults(func=cmd_convert)
     listing = sub.add_parser(
         "list", parents=[common], help="print the notebook slugs as a JSON array"
+    )
+    listing.add_argument(
+        "--changed",
+        metavar="REVISION",
+        help="only the notebooks that differ between this git revision and HEAD",
     )
     listing.set_defaults(func=cmd_list)
     clean = sub.add_parser(

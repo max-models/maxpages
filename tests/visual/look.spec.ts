@@ -1,13 +1,14 @@
 // The look of the example site: the home page, a docs page, the gallery, a notebook and the 404
 // page, in both colour schemes, and the home and a docs page on a phone. The release line is
-// removed (it comes from GitHub at build time, when GitHub answers) and the hero's tracer dots are
-// stopped at their start.
+// removed (it comes from GitHub at build time, when GitHub answers), the hero's tracer dots are
+// stopped at their start and the films show their stills.
 import { expect, test, type Page } from '@playwright/test';
 
 const pages = [
 	{ name: 'home', path: '/maxpages/' },
 	{ name: 'installation', path: '/maxpages/getting-started/installation/' },
 	{ name: 'gallery', path: '/maxpages/examples/' },
+	{ name: 'showcase', path: '/maxpages/showcase/' },
 	{ name: 'notebook', path: '/maxpages/tutorials/first-steps/' },
 	{ name: 'api', path: '/maxpages/api/example_pkg/' },
 	{ name: 'numerics', path: '/maxpages/numerics/' },
@@ -20,9 +21,11 @@ async function open(page: Page, path: string, scheme: 'light' | 'dark') {
 	await page.evaluate(async () => {
 		await document.fonts.ready;
 		document.querySelector('.hero .release')?.remove();
-		const svg = document.querySelector<SVGSVGElement>('.hero .backdrop svg');
+		const svg = document.querySelector<SVGSVGElement>('.hero .picture svg');
 		svg?.pauseAnimations();
 		svg?.setCurrentTime(0);
+		// the films stand still
+		for (const film of document.querySelectorAll<HTMLImageElement>('img[data-film]')) film.src = film.dataset.still!;
 	});
 	// the figures are drawn when they come into view; the screenshot must not race them
 	await page.waitForFunction(() =>
