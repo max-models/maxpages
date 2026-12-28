@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { between, filmOf, numbers, stillOf, traceAt } from '../lib/film-data.ts';
+import { between, filmOf, numbers, spanOf, stillOf, traceAt } from '../lib/film-data.ts';
 
 const typed = (values: number[], shape?: string) => ({
 	dtype: 'f4',
@@ -115,5 +115,18 @@ describe('between', () => {
 		expect(high).toBeCloseTo(2);
 		expect(between([0, 8], [0, 2], 0.5)[0]).toBeCloseTo(0);
 		expect(between([0, 8], [3, 5], 1)).toEqual([3, 5]);
+	});
+});
+
+describe('spanOf', () => {
+	it('gives the edges of the view in shares of the field, whose rows may decrease', () => {
+		expect(spanOf([0, 1, 0, 1], [0, 4, 2, 0])).toEqual([0, 0.25, 1, 0.5]);
+	});
+
+	it('tells the cells apart a billion times into a zoom', () => {
+		const [x, size] = [-0.743643887037151, 4 / 2 ** 30];
+		const [left, right] = spanOf([x, x + size / 2, 0, 1], [x - size, x + size, 0, 1]);
+		expect(left).toBeCloseTo(0.5, 6);
+		expect(right).toBeCloseTo(0.75, 6);
 	});
 });

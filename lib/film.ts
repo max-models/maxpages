@@ -4,7 +4,7 @@
 // screen's rate with the values blended between two frames; at rest plotly.js draws the frame
 // itself, so hover labels, zoom, legend and downloads are its own.
 import { createProgramInfo, createTexture, drawBufferInfo, primitives, setBuffersAndAttributes, setTextureFromArray, setUniforms, type ProgramInfo } from 'twgl.js';
-import { axesOf, between, numbers, stillOf, traceAt, type Film, type FilmField } from './film-data.ts';
+import { axesOf, between, numbers, spanOf, stillOf, traceAt, type Film, type FilmField } from './film-data.ts';
 import type { Figure } from './plotly-theme.ts';
 
 const VERTEX = `#version 300 es
@@ -24,7 +24,7 @@ out vec4 color;
 uniform sampler2D first, second, colors;
 uniform float part, opacity;
 uniform vec2 scale; // the ends of the colour scale
-uniform vec4 view, extent; // left, right, bottom, top
+uniform vec4 span; // the edges of the view (left, right, bottom, top) in shares of the field
 const float MISSING = -1e30;
 vec4 shade(float value) {
 	float at = clamp((value - scale.x) / (scale.y - scale.x), 0.0, 1.0);
@@ -32,8 +32,7 @@ vec4 shade(float value) {
 	return vec4(c.rgb * c.a, c.a);
 }
 void main() {
-	vec2 at = mix(view.xz, view.yw, place);
-	vec2 cell = (at - extent.xz) / (extent.yw - extent.xz);
+	vec2 cell = mix(span.xz, span.yw, place);
 	if (any(lessThan(cell, vec2(0.0))) || any(greaterThanEqual(cell, vec2(1.0)))) discard;
 	ivec2 index = ivec2(cell * vec2(textureSize(first, 0)));
 	float a = texelFetch(first, index, 0).r, b = texelFetch(second, index, 0).r;
@@ -217,6 +216,9 @@ export class FilmPlayer {
 		this.update();
 		if (this.at !== this.still) {
 			this.still = this.at;
+			// plotly.js takes a range smaller than the first one for a reader's zoom, which gives up
+			// the shape of a plot with axes of equal scale (constrain: 'domain')
+			for (const key of this.film.moving) delete (this.host.plot as any)._fullLayout[key]._inputRange;
 			await this.host.draw(this.figure);
 		}
 		// not if the film has moved on in the meantime
@@ -294,7 +296,7 @@ export class FilmPlayer {
 				gl.viewport(box[0], box[1], box[2], box[3]);
 				const [first, second] = this.values(layer, frame, next);
 				const { scale, texture } = this.scale(layer.trace, trace);
-				setUniforms(this.program!, { first, second, part, colors: texture, scale, opacity: trace.opacity ?? 1, extent: layer.extent, view: [...x.range, ...y.range] });
+				setUniforms(this.program!, { first, second, part, colors: texture, scale, opacity: trace.opacity ?? 1, span: spanOf([...x.range, ...y.range], layer.extent) });
 				drawBufferInfo(gl, this.quad!);
 				continue;
 			}
