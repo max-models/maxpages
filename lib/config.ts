@@ -279,6 +279,7 @@ export default function defineDocs(options: DocsOptions): AstroUserConfig {
 			pages: methodcard.pages ?? false,
 			index: methodcard.index ?? true,
 			modules: cardModules(cards, methodcard.labels),
+			usedBy: methodcard.usedBy ?? {},
 		};
 	}
 	const categorised = withCategories(options.sidebar, catalogs);

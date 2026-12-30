@@ -6,7 +6,7 @@
 //     <MethodCard name="freeofcharge.deposition.deposit" />
 import katex from 'katex';
 import methodcards from 'virtual:maxpages/methodcards';
-import { apiLink, cardLink, inlineHtml, orderText, shortName, type MethodCardData } from '../lib/methodcard.ts';
+import { apiLink, cardLink, inlineHtml, orderText, shortName, supportText, useHref, type MethodCardData } from '../lib/methodcard.ts';
 
 interface Props {
 	/** The qualified name of the method. */
@@ -36,6 +36,8 @@ const inline = (text: string) => inlineHtml(text, (tex) => render(tex, false));
 const summary = inline(card.summary);
 const Heading = `h${headingLevel}` as 'h3';
 const order = orderText(card.order);
+const supports = Object.entries(card.supports ?? {});
+const uses = methodcards.usedBy[card.name] ?? [];
 ---
 
 <section class="method-card" id={card.name}>
@@ -60,6 +62,20 @@ const order = orderText(card.order);
 	</dl>
 	<dl class="method-card__facts">
 		{order && (<><dt>Order</dt><dd>{order}</dd></>)}
+		{
+			supports.length > 0 && (
+				<>
+					<dt>Takes</dt>
+					<dd>
+						<ul>
+							{supports.map(([key, value]) => (
+								<li>{key.replaceAll('_', ' ')}: {supportText(value)}</li>
+							))}
+						</ul>
+					</dd>
+				</>
+			)
+		}
 		{card.assumptions.length > 0 && (<><dt>Assumes</dt><dd><ul>{card.assumptions.map((item) => <li set:html={inline(item)} />)}</ul></dd></>)}
 		{card.references.length > 0 && (<><dt>References</dt><dd><ul>{card.references.map((item) => <li set:html={inline(item)} />)}</ul></dd></>)}
 		{
@@ -77,6 +93,20 @@ const order = orderText(card.order);
 			)
 		}
 		{card.lean_theorems.length > 0 && (<><dt>Lean</dt><dd><ul>{card.lean_theorems.map((item) => <li><code>{item}</code></li>)}</ul></dd></>)}
+		{
+			uses.length > 0 && (
+				<>
+					<dt>Used in</dt>
+					<dd>
+						<ul>
+							{uses.map((use) => (
+								<li><a href={useHref(methodcards.base, use)}>{use.label}</a></li>
+							))}
+						</ul>
+					</dd>
+				</>
+			)
+		}
 	</dl>
 </section>
 
@@ -149,6 +179,9 @@ const order = orderText(card.order);
 	}
 	.method-card dd :global(.katex-display > .katex) {
 		text-align: start;
+	}
+	.method-card dl.method-card__facts {
+		align-items: start;
 	}
 	.method-card__facts dt {
 		font-style: normal;

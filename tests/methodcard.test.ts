@@ -7,6 +7,8 @@ import {
 	apiLink,
 	byModule,
 	cardLink,
+	supportText,
+	useHref,
 	cardModules,
 	inlineHtml,
 	moduleLabel,
@@ -292,7 +294,28 @@ describe('defineDocs({ methodcard })', () => {
 		expect(virtualConfig(integration).title).toBe('Methods');
 	});
 
+	it('passes on the pages that use a method', () => {
+		vi.stubEnv('DOCS_PYTHON', fakePython(exported([card('pkg.schemes.drift')])));
+		const usedBy = { 'pkg.schemes.drift': [{ label: 'Landau damping', link: '/examples/landau/' }] };
+		expect(virtualConfig(build({ methodcard: { usedBy } }).integration).usedBy).toEqual(usedBy);
+		expect(virtualConfig(build({ methodcard: true }).integration).usedBy).toEqual({});
+	});
+
 	it('needs a Python package', () => {
 		expect(() => build({ pythonPackage: undefined, methodcard: true })).toThrow(/needs pythonPackage/);
+	});
+});
+
+describe('the uses and what a card supports', () => {
+	it('adds the base path to the pages of the site only', () => {
+		expect(useHref('/pkg', { label: 'a', link: '/examples/a/' })).toBe('/pkg/examples/a/');
+		expect(useHref('/pkg', { label: 'a', link: 'https://example.org/a' })).toBe('https://example.org/a');
+	});
+
+	it('says what is supported in words', () => {
+		expect(supportText(true)).toBe('yes');
+		expect(supportText(false)).toBe('no');
+		expect(supportText('static')).toBe('static');
+		expect(supportText(['1D', 'rz'])).toBe('1D, rz');
 	});
 });
