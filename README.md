@@ -681,6 +681,8 @@ export default defineDocs({ /* ... */ pythonPackage: 'freeofcharge', methodcard:
 - a `sidebar` that links to the pages itself (`{ label: 'Mesh', link: '/numerics/solver-mesh/' }`,
   at any depth) gets no "Numerics" group: the site weaves the pages into its own sections, next
   to the guides of the same part of the model;
+- `usedBy: { 'pkg.pusher.push': [{ label: 'Landau damping', link: '/examples/landau-damping/' }] }`
+  lists on each card the pages that use the method ("Used in"), from data the site generates;
 - `<MethodCard name="freeofcharge.deposition.deposit" />`, from
   `@max-models/maxpages/components/MethodCard.astro`, puts one card into an MDX page.
 
