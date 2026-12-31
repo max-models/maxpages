@@ -2,5 +2,5 @@
   "example_pkg.grid.midpoint_integral": {"card": "c3f015915b6e", "code": "5c25a657234d", "evidence": {}},
   "example_pkg.schemes.Drift": {"card": "fe2ab16a9d89", "code": "931a5cbceaf2", "evidence": {}},
   "example_pkg.schemes.Kick": {"card": "db432eb3debb", "code": "338f4d5b1008", "evidence": {}},
-  "example_pkg.schemes.Leapfrog": {"card": "5452e99d02d3", "code": "ec6ed90ad8e9", "evidence": {"conserves.energy": "tested", "limits.frequency": "tested", "order": "measured", "proofs.PU-04": "not reviewed"}}
+  "example_pkg.schemes.Leapfrog": {"card": "5452e99d02d3", "code": "ec6ed90ad8e9", "evidence": {"conserves.energy": "tested", "limits.frequency": "tested", "order": "measured", "proofs.PU-04": "lean in part"}}
 }

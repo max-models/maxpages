@@ -329,6 +329,7 @@ describe('the uses and what a card supports', () => {
 		expect(evidenceText(checked, 'order')).toBe('measured');
 		expect(evidenceText(checked, 'equations.a')).toBe('checked with SymPy');
 		expect(evidenceText(checked, 'proofs.PU-04')).toBe('proof not reviewed');
+		expect(evidenceText({ evidence: { 'proofs.PU-11': 'lean' } }, 'proofs.PU-11')).toBe('proof checked by Lean');
 		expect(evidenceText(checked, 'limits.x')).toBe('other');
 		expect(evidenceText(checked, 'equations.b')).toBe('');
 		expect(evidenceText({}, 'order')).toBe('');

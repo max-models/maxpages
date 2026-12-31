@@ -233,6 +233,8 @@ const EVIDENCE: Record<string, string> = {
 	rule: 'checked with SymPy',
 	measured: 'measured',
 	tested: 'tested',
+	lean: 'proof checked by Lean',
+	'lean in part': 'proof checked by Lean in part',
 	reviewed: 'proof reviewed',
 	'not reviewed': 'proof not reviewed',
 };
