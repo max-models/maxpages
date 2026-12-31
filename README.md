@@ -683,6 +683,9 @@ export default defineDocs({ /* ... */ pythonPackage: 'freeofcharge', methodcard:
   to the guides of the same part of the model;
 - `usedBy: { 'pkg.pusher.push': [{ label: 'Landau damping', link: '/examples/landau-damping/' }] }`
   lists on each card the pages that use the method ("Used in"), from data the site generates;
+- a card also shows what the method conserves, up to where it is stable and what is proved about it,
+  and next to each claim what backs it (a SymPy rule, a measured order, a test, a proof), from the
+  `methodcards.json` that `pytest --methodcard-update` writes; a claim without a label is text only;
 - `<MethodCard name="freeofcharge.deposition.deposit" />`, from
   `@max-models/maxpages/components/MethodCard.astro`, puts one card into an MDX page.
 

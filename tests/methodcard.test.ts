@@ -7,6 +7,8 @@ import {
 	apiLink,
 	byModule,
 	cardLink,
+	conservedText,
+	evidenceText,
 	supportText,
 	useHref,
 	cardModules,
@@ -317,5 +319,18 @@ describe('the uses and what a card supports', () => {
 		expect(supportText(false)).toBe('no');
 		expect(supportText('static')).toBe('static');
 		expect(supportText(['1D', 'rz'])).toBe('1D, rz');
+	});
+
+	it('says what is conserved and what backs a claim', () => {
+		expect(conservedText('exact')).toBe('to round-off');
+		expect(conservedText(2)).toBe('drift of order 2 in the step');
+		expect(conservedText(false)).toBe('not conserved');
+		const checked = { evidence: { order: 'measured', 'equations.a': 'rule', 'proofs.PU-04': 'not reviewed', 'limits.x': 'other' } };
+		expect(evidenceText(checked, 'order')).toBe('measured');
+		expect(evidenceText(checked, 'equations.a')).toBe('checked with SymPy');
+		expect(evidenceText(checked, 'proofs.PU-04')).toBe('proof not reviewed');
+		expect(evidenceText(checked, 'limits.x')).toBe('other');
+		expect(evidenceText(checked, 'equations.b')).toBe('');
+		expect(evidenceText({}, 'order')).toBe('');
 	});
 });

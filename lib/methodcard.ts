@@ -67,6 +67,14 @@ export interface MethodCardData {
 	components: string[];
 	/** What a model takes; null or absent for a card that does not say (and from methodcard before it). */
 	supports?: Supports | null;
+	/** Conserved quantities: to round-off, with a drift of that order in the step, or not. */
+	conserves?: Record<string, 'exact' | number | false>;
+	/** The largest stable value of each criterion. */
+	limits?: Record<string, number>;
+	/** Written proofs, what they prove by ID. */
+	proofs?: Record<string, string>;
+	/** What backs each claim (`equations.update`, `order`, ...), from the last recorded test run. */
+	evidence?: Record<string, string>;
 	/** "attribute" for a property. */
 	kind: 'class' | 'function' | 'attribute';
 	module: string;
@@ -218,6 +226,27 @@ export function cardModules(cards: MethodCardData[], labels: Record<string, stri
 export function supportText(value: Supports[string]): string {
 	if (typeof value === 'boolean') return value ? 'yes' : 'no';
 	return Array.isArray(value) ? value.join(', ') : String(value);
+}
+
+/** The words for the evidence that methodcard records. */
+const EVIDENCE: Record<string, string> = {
+	rule: 'checked with SymPy',
+	measured: 'measured',
+	tested: 'tested',
+	reviewed: 'proof reviewed',
+	'not reviewed': 'proof not reviewed',
+};
+
+/** What backs a claim of a card in words; empty for one that is text only. */
+export function evidenceText(card: Pick<MethodCardData, 'evidence'>, claim: string): string {
+	const kind = card.evidence?.[claim];
+	return kind ? (EVIDENCE[kind] ?? kind) : '';
+}
+
+/** How a quantity is conserved, in words. */
+export function conservedText(value: 'exact' | number | false): string {
+	if (value === false) return 'not conserved';
+	return value === 'exact' ? 'to round-off' : `drift of order ${value} in the step`;
 }
 
 /** The address of a page of `usedBy`: with the base path, unless it is a full URL. */
