@@ -48,6 +48,11 @@ cards of the parts, the name to the API entry and "source" to the line that decl
 
 <MethodCard name="example_pkg.grid.midpoint_integral" />
 
+The leapfrog's card also declares what the scheme conserves (`conserves`), up to where it is stable
+(`limits`) and a written proof (`proofs`). The label next to a claim says what backs it. It comes
+from `methodcards.json`, which `pytest --methodcard-update` writes; a claim without a label is text
+only, and the labels go when the code or the card changes.
+
 The cards are read from the source with griffe (`methodcard export example_pkg`), like the API
 reference, so building the docs imports nothing. The package's tests check the same cards:
 `TestMethodCards = method_suite("example_pkg")` compares each SymPy rule with the implementation,

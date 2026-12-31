@@ -27,7 +27,23 @@ export interface MethodcardOptions {
 	 * the modules listed come first, in this order, then the others by name.
 	 */
 	labels?: Record<string, string>;
+	/**
+	 * The pages that use each method, by its qualified name, listed on its card ("Used in"):
+	 * `{ 'pkg.pusher.push': [{ label: 'Landau damping', link: '/examples/landau-damping/' }] }`.
+	 * A name without a card is ignored.
+	 */
+	usedBy?: Record<string, MethodUse[]>;
 }
+
+/** A page that uses a method. */
+export interface MethodUse {
+	label: string;
+	/** A site-root path (the base path is added, as for sidebar links) or a full URL. */
+	link: string;
+}
+
+/** What a model takes, as `supports` of its card says it. */
+export type Supports = Record<string, boolean | number | string | (string | number)[]>;
 
 /** A module with cards: its page and label. */
 export interface MethodcardModule {
@@ -49,6 +65,16 @@ export interface MethodCardData {
 	references: string[];
 	lean_theorems: string[];
 	components: string[];
+	/** What a model takes; null or absent for a card that does not say (and from methodcard before it). */
+	supports?: Supports | null;
+	/** Conserved quantities: to round-off, with a drift of that order in the step, or not. */
+	conserves?: Record<string, 'exact' | number | false>;
+	/** The largest stable value of each criterion. */
+	limits?: Record<string, number>;
+	/** Written proofs, what they prove by ID. */
+	proofs?: Record<string, string>;
+	/** What backs each claim (`equations.update`, `order`, ...), from the last recorded test run. */
+	evidence?: Record<string, string>;
 	/** "attribute" for a property. */
 	kind: 'class' | 'function' | 'attribute';
 	module: string;
@@ -73,6 +99,8 @@ export interface MethodcardConfig {
 	index: boolean;
 	/** The modules with cards, in order. */
 	modules: MethodcardModule[];
+	/** The pages that use each method (see `MethodcardOptions.usedBy`). */
+	usedBy: Record<string, MethodUse[]>;
 }
 
 /** The layout version of `methodcard export` this theme reads. */
@@ -192,6 +220,40 @@ export function cardModules(cards: MethodCardData[], labels: Record<string, stri
 	return byModule(cards)
 		.map(([module]) => ({ module, slug: moduleSlug(module), label: moduleLabel(module, labels) }))
 		.sort((a, b) => rank(a.module) - rank(b.module));
+}
+
+/** What a card supports in words: "yes", "no" or the values. */
+export function supportText(value: Supports[string]): string {
+	if (typeof value === 'boolean') return value ? 'yes' : 'no';
+	return Array.isArray(value) ? value.join(', ') : String(value);
+}
+
+/** The words for the evidence that methodcard records. */
+const EVIDENCE: Record<string, string> = {
+	rule: 'checked with SymPy',
+	measured: 'measured',
+	tested: 'tested',
+	lean: 'proof checked by Lean',
+	'lean in part': 'proof checked by Lean in part',
+	reviewed: 'proof reviewed',
+	'not reviewed': 'proof not reviewed',
+};
+
+/** What backs a claim of a card in words; empty for one that is text only. */
+export function evidenceText(card: Pick<MethodCardData, 'evidence'>, claim: string): string {
+	const kind = card.evidence?.[claim];
+	return kind ? (EVIDENCE[kind] ?? kind) : '';
+}
+
+/** How a quantity is conserved, in words. */
+export function conservedText(value: 'exact' | number | false): string {
+	if (value === false) return 'not conserved';
+	return value === 'exact' ? 'to round-off' : `drift of order ${value} in the step`;
+}
+
+/** The address of a page of `usedBy`: with the base path, unless it is a full URL. */
+export function useHref(base: string, use: MethodUse): string {
+	return use.link.startsWith('/') ? `${base}${use.link}` : use.link;
 }
 
 /** Where a card is shown: its module page, else the overview, else its API entry. */

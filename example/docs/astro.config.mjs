@@ -48,7 +48,11 @@ export default defineDocs({
 	// the visual tests build without the indexes of the other sites, which change when one is deployed
 	searchProjects: process.env.DOCS_SEARCH_PROJECTS !== 'false',
 	// the method cards of example_pkg: a Numerics section on their API pages and /numerics/
-	methodcard: { pages: true, labels: { 'example_pkg.schemes': 'Time steps' } },
+	methodcard: {
+		pages: true,
+		labels: { 'example_pkg.schemes': 'Time steps' },
+		usedBy: { 'example_pkg.schemes.Leapfrog': [{ label: 'Method cards', link: '/development/method-cards/' }] },
+	},
 	// \vect{E} in every page's math
 	math: { macros: { '\\vect': '\\boldsymbol{#1}' }, equations: true },
 	astro: {

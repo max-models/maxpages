@@ -16,8 +16,7 @@ const description = `The numerical methods of ${methodcards.package}: the equati
 	headings={groups.map(([module]) => ({ depth: 2, slug: module, text: label(module) }))}
 >
 	<p>
-		{description} Each card is declared on the code that implements it, checked by the tests, and also shown on the method's
-		API page.
+		{description} Each card is declared on the code that implements it and also shown on the method's API page.
 	</p>
 	{groups.length === 0 && <p>No method has a card yet.</p>}
 	{

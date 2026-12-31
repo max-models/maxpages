@@ -6,7 +6,7 @@
 //     <MethodCard name="freeofcharge.deposition.deposit" />
 import katex from 'katex';
 import methodcards from 'virtual:maxpages/methodcards';
-import { apiLink, cardLink, inlineHtml, orderText, shortName, type MethodCardData } from '../lib/methodcard.ts';
+import { apiLink, cardLink, conservedText, evidenceText, inlineHtml, orderText, shortName, supportText, useHref, type MethodCardData } from '../lib/methodcard.ts';
 
 interface Props {
 	/** The qualified name of the method. */
@@ -36,6 +36,13 @@ const inline = (text: string) => inlineHtml(text, (tex) => render(tex, false));
 const summary = inline(card.summary);
 const Heading = `h${headingLevel}` as 'h3';
 const order = orderText(card.order);
+const supports = Object.entries(card.supports ?? {});
+const conserves = Object.entries(card.conserves ?? {});
+const limits = Object.entries(card.limits ?? {});
+const proofs = Object.entries(card.proofs ?? {});
+const words = (key: string) => key.replaceAll('_', ' ');
+const backed = (claim: string) => evidenceText(card, claim);
+const uses = methodcards.usedBy[card.name] ?? [];
 ---
 
 <section class="method-card" id={card.name}>
@@ -52,14 +59,70 @@ const order = orderText(card.order);
 		{
 			Object.entries(card.equations).map(([key, tex]) => (
 				<>
-					<dt>{key.replaceAll('_', ' ')}</dt>
+					<dt>{words(key)}{backed(`equations.${key}`) && <span class="method-card__evidence">{backed(`equations.${key}`)}</span>}</dt>
 					<dd set:html={math(tex, key)} />
 				</>
 			))
 		}
 	</dl>
 	<dl class="method-card__facts">
-		{order && (<><dt>Order</dt><dd>{order}</dd></>)}
+		{order && (<><dt>Order</dt><dd>{order}{backed('order') && <span class="method-card__evidence">{backed('order')}</span>}</dd></>)}
+		{
+			conserves.length > 0 && (
+				<>
+					<dt>Conserves</dt>
+					<dd>
+						<ul>
+							{conserves.map(([key, value]) => (
+								<li>{words(key)}: {conservedText(value)}{backed(`conserves.${key}`) && <span class="method-card__evidence">{backed(`conserves.${key}`)}</span>}</li>
+							))}
+						</ul>
+					</dd>
+				</>
+			)
+		}
+		{
+			limits.length > 0 && (
+				<>
+					<dt>Stable up to</dt>
+					<dd>
+						<ul>
+							{limits.map(([key, value]) => (
+								<li>{words(key)}: {value}{backed(`limits.${key}`) && <span class="method-card__evidence">{backed(`limits.${key}`)}</span>}</li>
+							))}
+						</ul>
+					</dd>
+				</>
+			)
+		}
+		{
+			proofs.length > 0 && (
+				<>
+					<dt>Proved</dt>
+					<dd>
+						<ul>
+							{proofs.map(([id, statement]) => (
+								<li><Fragment set:html={inline(statement)} /> ({id}){backed(`proofs.${id}`) && <span class="method-card__evidence">{backed(`proofs.${id}`)}</span>}</li>
+							))}
+						</ul>
+					</dd>
+				</>
+			)
+		}
+		{
+			supports.length > 0 && (
+				<>
+					<dt>Takes</dt>
+					<dd>
+						<ul>
+							{supports.map(([key, value]) => (
+								<li>{key.replaceAll('_', ' ')}: {supportText(value)}</li>
+							))}
+						</ul>
+					</dd>
+				</>
+			)
+		}
 		{card.assumptions.length > 0 && (<><dt>Assumes</dt><dd><ul>{card.assumptions.map((item) => <li set:html={inline(item)} />)}</ul></dd></>)}
 		{card.references.length > 0 && (<><dt>References</dt><dd><ul>{card.references.map((item) => <li set:html={inline(item)} />)}</ul></dd></>)}
 		{
@@ -77,6 +140,20 @@ const order = orderText(card.order);
 			)
 		}
 		{card.lean_theorems.length > 0 && (<><dt>Lean</dt><dd><ul>{card.lean_theorems.map((item) => <li><code>{item}</code></li>)}</ul></dd></>)}
+		{
+			uses.length > 0 && (
+				<>
+					<dt>Used in</dt>
+					<dd>
+						<ul>
+							{uses.map((use) => (
+								<li><a href={useHref(methodcards.base, use)}>{use.label}</a></li>
+							))}
+						</ul>
+					</dd>
+				</>
+			)
+		}
 	</dl>
 </section>
 
@@ -103,6 +180,12 @@ const order = orderText(card.order);
 	.method-card__source {
 		font-size: var(--sl-text-xs);
 		color: var(--sl-color-gray-3);
+	}
+	.method-card__evidence {
+		margin-inline-start: 0.5em;
+		font-size: var(--sl-text-xs);
+		font-style: normal;
+		color: var(--sl-color-text-accent);
 	}
 	.method-card__anchor {
 		text-decoration: none;
@@ -149,6 +232,9 @@ const order = orderText(card.order);
 	}
 	.method-card dd :global(.katex-display > .katex) {
 		text-align: start;
+	}
+	.method-card dl.method-card__facts {
+		align-items: start;
 	}
 	.method-card__facts dt {
 		font-style: normal;

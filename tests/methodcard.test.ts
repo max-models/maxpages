@@ -7,6 +7,10 @@ import {
 	apiLink,
 	byModule,
 	cardLink,
+	conservedText,
+	evidenceText,
+	supportText,
+	useHref,
 	cardModules,
 	inlineHtml,
 	moduleLabel,
@@ -292,7 +296,42 @@ describe('defineDocs({ methodcard })', () => {
 		expect(virtualConfig(integration).title).toBe('Methods');
 	});
 
+	it('passes on the pages that use a method', () => {
+		vi.stubEnv('DOCS_PYTHON', fakePython(exported([card('pkg.schemes.drift')])));
+		const usedBy = { 'pkg.schemes.drift': [{ label: 'Landau damping', link: '/examples/landau/' }] };
+		expect(virtualConfig(build({ methodcard: { usedBy } }).integration).usedBy).toEqual(usedBy);
+		expect(virtualConfig(build({ methodcard: true }).integration).usedBy).toEqual({});
+	});
+
 	it('needs a Python package', () => {
 		expect(() => build({ pythonPackage: undefined, methodcard: true })).toThrow(/needs pythonPackage/);
+	});
+});
+
+describe('the uses and what a card supports', () => {
+	it('adds the base path to the pages of the site only', () => {
+		expect(useHref('/pkg', { label: 'a', link: '/examples/a/' })).toBe('/pkg/examples/a/');
+		expect(useHref('/pkg', { label: 'a', link: 'https://example.org/a' })).toBe('https://example.org/a');
+	});
+
+	it('says what is supported in words', () => {
+		expect(supportText(true)).toBe('yes');
+		expect(supportText(false)).toBe('no');
+		expect(supportText('static')).toBe('static');
+		expect(supportText(['1D', 'rz'])).toBe('1D, rz');
+	});
+
+	it('says what is conserved and what backs a claim', () => {
+		expect(conservedText('exact')).toBe('to round-off');
+		expect(conservedText(2)).toBe('drift of order 2 in the step');
+		expect(conservedText(false)).toBe('not conserved');
+		const checked = { evidence: { order: 'measured', 'equations.a': 'rule', 'proofs.PU-04': 'not reviewed', 'limits.x': 'other' } };
+		expect(evidenceText(checked, 'order')).toBe('measured');
+		expect(evidenceText(checked, 'equations.a')).toBe('checked with SymPy');
+		expect(evidenceText(checked, 'proofs.PU-04')).toBe('proof not reviewed');
+		expect(evidenceText({ evidence: { 'proofs.PU-11': 'lean' } }, 'proofs.PU-11')).toBe('proof checked by Lean');
+		expect(evidenceText(checked, 'limits.x')).toBe('other');
+		expect(evidenceText(checked, 'equations.b')).toBe('');
+		expect(evidenceText({}, 'order')).toBe('');
 	});
 });
