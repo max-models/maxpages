@@ -1317,8 +1317,8 @@ wheels = [
 
 [[package]]
 name = "methodcard"
-version = "0.1.0"
-source = { git = "https://github.com/max-models/methodcard?branch=devel#4401829298245d08ec7a4fa22a6638d081af6c00" }
+version = "0.2.0"
+source = { git = "https://github.com/max-models/methodcard?branch=devel#5ece60aac24f7f6ae5f41fb6ad2d05beefc28456" }
 dependencies = [
     { name = "griffe", version = "2.3.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "griffe", version = "2.3.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
